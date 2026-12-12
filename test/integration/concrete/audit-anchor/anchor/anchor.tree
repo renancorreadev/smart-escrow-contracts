@@ -1,0 +1,19 @@
+Anchor_AuditAnchor_Integration_Concrete_Test
+├── when caller lacks audit anchor role
+│  └── it should revert with {AccessManagedUnauthorized}.
+└── when caller has audit anchor role
+   ├── when root empty
+   │  └── it should revert with {EmptyRoot}.
+   └── when root not empty
+      ├── when from seq not next
+      │  └── it should revert with {NonSequentialAnchor}.
+      └── when from seq next
+         ├── when to seq below from seq
+         │  └── it should revert with {InvalidRange}.
+         └── when to seq not below from seq
+            ├── given system paused
+            │  └── it should anchor the range.
+            └── given system not paused
+               ├── it should store the root under to seq.
+               ├── it should advance last to seq.
+               └── it should emit {Anchored}.

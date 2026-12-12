@@ -84,6 +84,8 @@
 | `NonSequentialAnchor(uint64 expectedFromSeq, uint64 fromSeq)` | `fromSeq != lastToSeq + 1` (D73) | `AuditAnchor.anchor` |
 | `InvalidRange(uint64 fromSeq, uint64 toSeq)` | `toSeq < fromSeq` | `AuditAnchor.anchor` |
 | `EmptyRoot()` | `merkleRoot == bytes32(0)` | `AuditAnchor.anchor` |
+| `InvalidAccount(address account)` | `accessManager` nulo | `AuditAnchor.initialize` |
+| `Panic(0x11)` (overflow) | `lastToSeq == type(uint64).max`: nenhuma âncora seguinte é aceita (achado L-01 da revisão, OPEN-32) | `AuditAnchor.anchor` |
 
 ## EscrowPaymaster
 

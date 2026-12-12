@@ -1,7 +1,7 @@
 # AuditAnchor.anchor
 
 - ID: SC-AUDITANCHOR-ANCHOR
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/AuditAnchor.sol`, issue #4); revisão em `../../../security/reviews/2026-12-12-audit-anchor.md`
 - Referências: D28, D38, D39, D73, D91; ADR 0006; T21; I-O8
 - Diagrama: `anchor.mmd`
 - Responsabilidade: gravar on-chain a raiz Merkle de cada lote da auditoria, numa sequência contínua, para provar
@@ -38,6 +38,7 @@ Grava `rootOf[toSeq] = merkleRoot`, avança `lastToSeq` e emite `Anchored(fromSe
 | Reenvio da mesma âncora (retry do tx-manager) | `NonSequentialAnchor`; o tx-manager também deduplica pela raiz (D28) |
 | Lote fora de ordem | `NonSequentialAnchor` |
 | Chave `AUDIT_ANCHOR` comprometida ancora raiz falsa | a próxima verificação do `AuditVerifier` diverge e alerta; o Safe revoga o papel na hora (D101) |
+| Chave `AUDIT_ANCHOR` comprometida ancora uma faixa que termina em `type(uint64).max` | `lastToSeq + 1` estoura e toda âncora seguinte reverte com `Panic(0x11)` até um upgrade (achado L-01; proposta de limite por lote na OPEN-32) |
 
 ## Testes
 

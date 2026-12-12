@@ -98,7 +98,12 @@ Storage herdado: `AccessManagedUpgradeable` (namespace `openzeppelin.storage.Acc
 
 ## AuditAnchor: `smartescrow.storage.AuditAnchor`
 
-| Campo | Tipo | Escrito por | Lido por |
-| --- | --- | --- | --- |
-| `lastToSeq` | `uint64` | `anchor` | `anchor` (sequência, D73), `AuditVerifier` |
-| `rootOf` | `mapping(uint64 => bytes32)` (chave = `toSeq`) | `anchor` | `AuditVerifier` |
+Slot do namespace: `0x1ecb8e9dee802e0f375bf31d3508f4396b3ce54a89a18a0998481549ae789100` (fórmula do ERC-7201,
+conferida por `test_Storage_UsesErc7201Namespace`).
+
+| Campo | Posição | Tipo | Escrito por | Lido por |
+| --- | --- | --- | --- | --- |
+| `lastToSeq` | slot + 0 | `uint64` | `anchor` | `anchor` (sequência, D73), `AuditVerifier` |
+| `rootOf` | slot + 1 | `mapping(uint64 => bytes32)` (chave = `toSeq`) | `anchor` | `AuditVerifier` |
+
+Sem endereços imutáveis. Storage herdado: `AccessManagedUpgradeable` e `Initializable`.

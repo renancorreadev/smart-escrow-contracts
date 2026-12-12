@@ -85,7 +85,7 @@
 | D91 | `ReceivableNFT` | pausa | `EnforcedPause` | `test_RevertWhen_ReceivableTransferWhilePaused` | — |
 | D72, D104 | `IdentityRegistry` | expiração | `isVerified` falso sem tx | `test_Kyc_ExpiresNaturally` | — |
 | D91 | `IdentityRegistry.revokeKyc` | pausa | revogação liberada | `test_RevokeKyc_WorksWhilePaused` | T37 |
-| D73, D104 | `AuditAnchor.anchor` | C03 = Não | `NonSequentialAnchor` | `test_RevertWhen_AnchorGap`, `test_RevertWhen_AnchorRepeated` | I-O8, T21 |
+| D73, D104 | `AuditAnchor.anchor` | C03 = Não | `NonSequentialAnchor` | `test_RevertWhen_AnchorGap`, `test_RevertWhen_AnchorRepeated` (**implementados**, mais `invariant_RangesContiguousWithoutGapOrOverlap`) | I-O8, T21 |
 | D41, D68 | `pause` / `unpause` | assimetria | pausa imediata; despausa só via timelock | `test_Pause_ByPauserImmediately`, `test_Unpause_OnlyThroughTimelock` | T16 |
 | D94 | `unpause` | E01 | `accumulatedPause` cresce | `test_Unpause_AccumulatesPausedTime` | — |
 | D69 | `setFeeBps` | C02 = Não | `FeeAboveMax` | `test_RevertWhen_FeeAboveMax` | I-C3 |
