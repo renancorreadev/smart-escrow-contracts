@@ -14,11 +14,14 @@ interface IAuditAnchor {
     error InvalidRange(uint64 fromSeq, uint64 toSeq);
     /// @notice The root is zero.
     error EmptyRoot();
+    /// @notice The batch has more events than AUDIT_MAX_BATCH_SIZE (OPEN-32).
+    error BatchTooLarge(uint64 size, uint64 maxSize);
     /// @notice Zero address (the AccessManager at initialization).
     error InvalidAccount(address account);
 
     /// @notice Anchors the root of the range [`fromSeq`, `toSeq`].
-    /// @dev AUDIT_ANCHOR role; allowed while paused. Requires `fromSeq == lastToSeq() + 1`.
+    /// @dev AUDIT_ANCHOR role; allowed while paused. Requires `fromSeq == lastToSeq() + 1` and at most
+    /// AUDIT_MAX_BATCH_SIZE events in the batch.
     /// @param merkleRoot Merkle root of the records in the range.
     /// @param fromSeq First sequence number of the range.
     /// @param toSeq Last sequence number of the range.

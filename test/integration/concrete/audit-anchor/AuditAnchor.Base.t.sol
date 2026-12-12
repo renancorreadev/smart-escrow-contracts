@@ -48,4 +48,8 @@ abstract contract AuditAnchor_Base_Test is BaseTest {
     modifier whenToSeqNotBelowFromSeq() {
         _;
     }
+
+    modifier whenBatchWithinMaxSize() {
+        _;
+    }
 }

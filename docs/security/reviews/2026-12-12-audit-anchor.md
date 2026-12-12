@@ -22,6 +22,7 @@
 | --- | --- | --- | --- |
 | Qualquer conta | ancorar raiz falsa | `anchor` é `restricted` ao `AUDIT_ANCHOR` | `test_RevertWhen_CallerLacksAuditAnchorRole` |
 | `AUDIT_ANCHOR` legítimo com bug | reescrever uma faixa já ancorada | a faixa seguinte precisa começar em `lastToSeq + 1`; repetir ou voltar reverte | `test_RevertWhen_AnchorRepeated`, `invariant_RootsNeverChange` |
+| `AUDIT_ANCHOR` comprometido | esgotar a sequência com um salto até `type(uint64).max` | cada lote avança no máximo 1.000.000 eventos (OPEN-32) | `test_RevertWhen_JumpToMaxSeq` |
 | `AUDIT_ANCHOR` legítimo com bug | deixar um buraco na sequência | `fromSeq` diferente de `lastToSeq + 1` reverte | `test_RevertWhen_AnchorGap`, `invariant_RangesContiguousWithoutGapOrOverlap` |
 | `AUDIT_ANCHOR` | trocar o código | `upgradeToAndCall` fica no `ADMIN_ROLE` (Timelock) | `test_RevertWhen_UpgradeByAnchorer` |
 | Front-runner no deploy | inicializar antes da plataforma | proxy inicializado no próprio constructor; implementação com `_disableInitializers` | `test_RevertWhen_InitializeOnImplementation`, `test_RevertWhen_InitializeTwice` |
@@ -35,7 +36,7 @@ O código foi restaurado e as três voltaram a passar.
 
 | Id | Severidade | Achado | Destino |
 | --- | --- | --- | --- |
-| L-01 | Baixa | Uma chave `AUDIT_ANCHOR` comprometida pode ancorar uma faixa que termina em `type(uint64).max`. O `lastToSeq + 1` seguinte estoura (`Panic(0x11)`), e nenhuma âncora é aceita até um upgrade. Não há perda de dados nem raiz reescrita: é negação de serviço da âncora. A chave comprometida já é incidente (revogação imediata pelo Safe, D101) | **decisão do usuário (OPEN-32)**: aceitar com recuperação por upgrade ou limitar o tamanho do lote; provado por `test_AnchorAtMaxSeq_BlocksFurtherAnchors` |
+| L-01 | Baixa | Uma chave `AUDIT_ANCHOR` comprometida podia ancorar uma faixa terminando em `type(uint64).max`. O `lastToSeq + 1` seguinte estourava (`Panic(0x11)`) e nenhuma âncora era aceita até um upgrade: negação de serviço da âncora, sem perda nem reescrita de dados | **corrigido** (OPEN-32, opção b, escolhida pelo usuário): no máximo 1.000.000 eventos por lote (`BatchTooLarge`). Esgotar a sequência passou a exigir cerca de 1,8 × 10¹³ transações. Testes `test_RevertWhen_JumpToMaxSeq`, `test_RevertWhen_BatchAboveMaxSize`, `testFuzz_RevertWhen_BatchAboveMaxSize` e um quarto modo inválido no handler; **validados por mutação**: sem a checagem, 3 testes e 2 invariantes falham |
 | I-01 | Informativa | O invariante foi escrito, de início, com `revert` dentro do handler, o que seria engolido pelo `fail_on_revert = false` do perfil. Corrigido para uma variável fantasma conferida por invariante própria | corrigido neste PR |
 | I-02 | Informativa | `reentrancy-events` (forge-lint): a única chamada antes do evento é a checagem do `AccessManager` | justificado na linha |
 | I-03 | Informativa | Uma faixa grande legítima (`toSeq` muito acima do número real de eventos) consome a sequência; o `AuditVerifier` acusa a divergência com a cadeia off-chain | coberto pelo próprio verificador (ADR 0006) |
@@ -45,7 +46,7 @@ O código foi restaurado e as três voltaram a passar.
 | Gate | Resultado |
 | --- | --- |
 | `forge fmt --check`, `forge lint --deny warnings` | PASS |
-| `FOUNDRY_PROFILE=ci forge test` | 74 testes + 3 invariantes, todos passando |
+| `FOUNDRY_PROFILE=ci forge test` | 78 testes (as 3 invariantes contam como uma suíte), todos passando |
 | `forge coverage` (`src/AuditAnchor.sol`) | 100% de linhas, statements, branches e funções |
 | `slither --fail-low` | PASS (só os informativos `assembly` e de nomenclatura) |
 | Validação dos diagramas de `docs/` | job `documentacao` do CI |

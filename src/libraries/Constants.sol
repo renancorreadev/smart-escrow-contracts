@@ -36,6 +36,10 @@ library Constants {
     /// @notice Initial settlement hold. Laboratory value: compliance confirms it before production (D133).
     uint32 internal constant DEFAULT_SETTLEMENT_HOLD = 5 days;
 
+    /// @notice Maximum number of audit events in one anchored batch (OPEN-32). It bounds how far one call can move
+    /// the sequence, so a compromised AUDIT_ANCHOR key cannot exhaust the uint64 sequence and block later anchors.
+    uint64 internal constant AUDIT_MAX_BATCH_SIZE = 1_000_000;
+
     /// @notice Timelock delay for governance operations (D8, D41).
     uint256 internal constant GOVERNANCE_DELAY = 48 hours;
 

@@ -18,6 +18,7 @@
 | C02 | raiz não vazia | `EmptyRoot()` |
 | C03 | `fromSeq == lastToSeq + 1` (o primeiro lote começa em 1) | `NonSequentialAnchor(expected, fromSeq)` |
 | C04 | `toSeq >= fromSeq` | `InvalidRange(fromSeq, toSeq)` |
+| C05 | no máximo `AUDIT_MAX_BATCH_SIZE` (1.000.000) eventos no lote (OPEN-32) | `BatchTooLarge(size, maxSize)` |
 
 ## Effects e eventos
 
@@ -38,7 +39,7 @@ Grava `rootOf[toSeq] = merkleRoot`, avança `lastToSeq` e emite `Anchored(fromSe
 | Reenvio da mesma âncora (retry do tx-manager) | `NonSequentialAnchor`; o tx-manager também deduplica pela raiz (D28) |
 | Lote fora de ordem | `NonSequentialAnchor` |
 | Chave `AUDIT_ANCHOR` comprometida ancora raiz falsa | a próxima verificação do `AuditVerifier` diverge e alerta; o Safe revoga o papel na hora (D101) |
-| Chave `AUDIT_ANCHOR` comprometida ancora uma faixa que termina em `type(uint64).max` | `lastToSeq + 1` estoura e toda âncora seguinte reverte com `Panic(0x11)` até um upgrade (achado L-01; proposta de limite por lote na OPEN-32) |
+| Chave `AUDIT_ANCHOR` comprometida tenta saltar a sequência para perto de `type(uint64).max` | `BatchTooLarge`: um lote avança no máximo 1.000.000 eventos, então esgotar a sequência exigiria cerca de 1,8 × 10¹³ transações (achado L-01, corrigido pela OPEN-32) |
 
 ## Testes
 
@@ -54,3 +55,4 @@ chamada sem o papel.
 | liberada na pausa | D91 | APPROVED |
 | UUPS | D73 | APPROVED |
 | sequência começa em 1 | D104 | APPROVED |
+| no máximo 1.000.000 eventos por lote | OPEN-32 (escolha do usuário em 2026-12-12) | APPROVED |

@@ -4,6 +4,7 @@ pragma solidity 0.8.39;
 import {IAccessManaged} from "@openzeppelin/contracts/access/manager/IAccessManaged.sol";
 
 import {IAuditAnchor} from "../../../../../src/interfaces/IAuditAnchor.sol";
+import {Constants} from "../../../../../src/libraries/Constants.sol";
 import {AuditAnchor_Base_Test} from "../AuditAnchor.Base.t.sol";
 
 /// @dev Mirrors anchor.tree; every leaf is one test.
@@ -35,6 +36,19 @@ contract Anchor_AuditAnchor_Integration_Concrete_Test is AuditAnchor_Base_Test {
         auditAnchor.anchor(keccak256("batch-2"), 11, 10);
     }
 
+    /// @dev OPEN-32: one call cannot move the sequence by more than AUDIT_MAX_BATCH_SIZE events.
+    function test_RevertWhen_BatchAboveMaxSize()
+        external
+        whenCallerHasAuditAnchorRole
+        whenRootNotEmpty
+        whenFromSeqNext
+        whenToSeqNotBelowFromSeq
+    {
+        uint64 maxSize = Constants.AUDIT_MAX_BATCH_SIZE;
+        vm.expectRevert(abi.encodeWithSelector(IAuditAnchor.BatchTooLarge.selector, maxSize + 1, maxSize));
+        auditAnchor.anchor(ROOT, 1, maxSize + 1);
+    }
+
     /// @dev D91: the audit trail keeps working during an incident. The anchor never reads the pause.
     function test_GivenSystemPaused()
         external
@@ -42,6 +56,7 @@ contract Anchor_AuditAnchor_Integration_Concrete_Test is AuditAnchor_Base_Test {
         whenRootNotEmpty
         whenFromSeqNext
         whenToSeqNotBelowFromSeq
+        whenBatchWithinMaxSize
     {
         factory.setPaused(true);
 
@@ -56,6 +71,7 @@ contract Anchor_AuditAnchor_Integration_Concrete_Test is AuditAnchor_Base_Test {
         whenRootNotEmpty
         whenFromSeqNext
         whenToSeqNotBelowFromSeq
+        whenBatchWithinMaxSize
     {
         // it should emit {Anchored}.
         vm.expectEmit(address(auditAnchor));
