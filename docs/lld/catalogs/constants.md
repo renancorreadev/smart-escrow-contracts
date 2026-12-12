@@ -5,6 +5,7 @@
 | Nome | Contrato | Tipo | Unidade | Valor | Origem | Imutável ou governável |
 | --- | --- | --- | --- | --- | --- | --- |
 | `MAX_FEE_BPS` | EscrowFactory | `uint16` | bps | **100** | D69 (aprovado) | imutável (constante) |
+| `AUDIT_MAX_BATCH_SIZE` | AuditAnchor | `uint64` | eventos | **1.000.000** | OPEN-32 (aprovado em 2026-12-12) | constante (muda só por upgrade) |
 | `feeBps` inicial | EscrowFactory | `uint16` | bps | **100** | D65 (aprovado) | governável via timelock, até `MAX_FEE_BPS` |
 | `BPS_DENOMINATOR` | Escrow | `uint256` | — | 10_000 | definição de bps | constante |
 | `CENT` | Escrow, EscrowFactory | `uint256` | unidades de BRL | 1e4 (R$ 0,01 com 6 casas) | D83, D90 | constante |

@@ -85,7 +85,7 @@
 | `InvalidRange(uint64 fromSeq, uint64 toSeq)` | `toSeq < fromSeq` | `AuditAnchor.anchor` |
 | `EmptyRoot()` | `merkleRoot == bytes32(0)` | `AuditAnchor.anchor` |
 | `InvalidAccount(address account)` | `accessManager` nulo | `AuditAnchor.initialize` |
-| `Panic(0x11)` (overflow) | `lastToSeq == type(uint64).max`: nenhuma âncora seguinte é aceita (achado L-01 da revisão, OPEN-32) | `AuditAnchor.anchor` |
+| `BatchTooLarge(uint64 size, uint64 maxSize)` | lote com mais de `AUDIT_MAX_BATCH_SIZE` eventos (OPEN-32) | `AuditAnchor.anchor` |
 
 ## EscrowPaymaster
 
