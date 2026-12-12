@@ -17,6 +17,8 @@ interface IBrlToken is IERC20 {
     error NotEscrow(address caller);
     /// @notice Minting zero.
     error InvalidAmount(uint256 amount);
+    /// @notice Zero address given for the factory (constructor) or the AccessManager (`initialize`).
+    error InvalidAccount(address account);
 
     /// @notice Mints `amount` to the calling escrow itself.
     /// @dev Registered escrow only (`factory.isEscrow(msg.sender)`); the pause is checked in fundPayment.

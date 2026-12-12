@@ -1,0 +1,9 @@
+Circulation_BrlToken_Integration_Concrete_Test
+├── when transfer
+│  └── it should revert with {TransferDisabled}.
+├── when transfer from
+│  └── it should revert with {TransferDisabled}.
+├── when approve
+│  └── it should revert with {TransferDisabled}.
+└── when update moves tokens between two accounts
+   └── it should revert with {TransferDisabled}.

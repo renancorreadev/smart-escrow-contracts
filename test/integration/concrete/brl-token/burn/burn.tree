@@ -1,0 +1,10 @@
+Burn_BrlToken_Integration_Concrete_Test
+├── when caller not registered escrow
+│  └── it should revert with {NotEscrow}.
+└── when caller registered escrow
+   ├── when amount above balance
+   │  └── it should revert with {ERC20InsufficientBalance}.
+   └── when amount not above balance
+      ├── it should decrease the escrow balance.
+      ├── it should decrease the total supply.
+      └── it should emit {Transfer} to the zero address.
