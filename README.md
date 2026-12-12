@@ -27,6 +27,12 @@ O CI (`.github/workflows/ci.yml`) chama os workflows reutilizáveis do `smart-es
 O summary de cada execução mostra o resultado de cada gate, e os achados aparecem no diff do pull request. A
 `main` é protegida: pull request aprovado pelo outro code owner e checks verdes.
 
+## Fluxo
+
+Trunk-based com squash; título do PR em Conventional Commits (`feat(escrow): …`, `fix(abi)!: …`), conferido no
+CI. A versão (`vX.Y.Z`) e o `CHANGELOG.md` saem do release-please. Detalhes em
+`docs/engineering/git-workflow.md` do `smart-escrow` (ADR 0023).
+
 ## ABI para os serviços
 
 Os serviços não leem este repositório. A cada tag `vX.Y.Z`, o CI publica no registro de pacotes:

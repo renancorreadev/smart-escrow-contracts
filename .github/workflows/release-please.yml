@@ -1,0 +1,34 @@
+# Versao (semver) e changelog do smart-escrow-contracts a partir dos titulos de PR (D148, ADR 0023). O merge do PR de
+# release cria a tag vX.Y.Z; e ela que vai disparar a publicacao do pacote de ABI (ADR 0022) quando existir.
+#
+# Precisa do segredo RELEASE_PLEASE_TOKEN (GitHub App): com o token padrao, o PR de release nao dispara os checks
+# obrigatorios (P35 no smart-escrow). Sem o segredo, o job e pulado.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-24.04
+    steps:
+      - name: segredo do GitHub App configurado?
+        id: token
+        env:
+          TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "### ⏭️ release-please pulado: falta o segredo RELEASE_PLEASE_TOKEN (P35)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        if: steps.token.outputs.ok == 'true'
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

@@ -2,6 +2,7 @@
   "required_status_checks": {
     "strict": true,
     "checks": [
+      { "context": "titulo do PR / conventional commits" },
       { "context": "seguranca / gitleaks" },
       { "context": "seguranca / semgrep" },
       { "context": "contratos / foundry (fmt, lint, build, test, coverage, slither)" }
