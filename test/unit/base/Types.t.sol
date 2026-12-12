@@ -11,8 +11,9 @@ import {
 } from "../../../src/types/EscrowTypes.sol";
 import {BaseTest} from "../../utils/BaseTest.sol";
 
-/// @title Ordem dos enums
-/// @notice O indexer e o backend decodificam cada enum como uint8: reordenar quebra os dois sem erro de compilacao.
+/// @title Enum order
+/// @notice The indexer and the backend decode every enum as a uint8: reordering values breaks both without any
+/// compilation error.
 contract TypesTest is BaseTest {
     function test_State_Order() public pure {
         assertEq(uint8(State.Active), 0);

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.39;
 
-/// @title Factory de teste
-/// @notice Implementa so o que os satelites (BrlToken, ReceivableNFT, IdentityRegistry) leem da factory: registro de
-/// escrows, pausa global e tempo pausado. Permite testar os satelites antes do nucleo (M1 e M2).
-/// @dev Os seletores sao os mesmos da IEscrowFactory: o satelite chama esta factory pela interface real.
+/// @title Test factory
+/// @notice Implements only what the satellite contracts (BrlToken, ReceivableNFT, IdentityRegistry) read from the
+/// factory: the escrow registry, the global pause and the paused time. Lets the satellites be tested before the core
+/// (M1 and M2).
+/// @dev Selectors match IEscrowFactory: a satellite calls this mock through the real interface.
 contract MockEscrowFactory {
     mapping(address account => bool registered) public isEscrow;
     bool public paused;

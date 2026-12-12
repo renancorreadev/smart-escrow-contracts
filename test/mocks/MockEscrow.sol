@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.39;
 
-/// @title Negociacao de teste
-/// @notice Implementa so o que o ReceivableNFT le do escrow: o id da negociacao e a trava de cessao (D60, PROP-38).
-/// @dev Os testes fazem `vm.prank(address(mockEscrow))` para chamar os satelites como se fossem a negociacao.
+/// @title Test deal
+/// @notice Implements only what the ReceivableNFT reads from the escrow: the deal id and the transfer lock (D60,
+/// PROP-38).
+/// @dev Tests use `vm.prank(address(mockEscrow))` to call the satellites as if they were the deal.
 contract MockEscrow {
     bytes32 public escrowId;
     bool public isReceivableTransferLocked;

@@ -3,30 +3,31 @@ pragma solidity 0.8.39;
 
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
-/// @title Recebivel do vendedor
-/// @notice ERC-721 com `tokenId = uint256(escrowId)`: quem detem o token recebe o pagamento da negociacao (D7).
-/// @dev A cessao exige KYC do destino (D26, D104), respeita a trava de disputa, da janela de 3 dias (D60) e da
-/// carencia (PROP-38), e e bloqueada pela pausa global (D91). As restricoes ficam no `_update`, antes do callback.
+/// @title Seller receivable
+/// @notice ERC-721 with `tokenId = uint256(escrowId)`: whoever holds the token receives the deal's payment (D7).
+/// @dev A transfer requires the recipient's KYC (D26, D104), honors the dispute lock, the 3-day window (D60) and the
+/// settlement hold (PROP-38), and is blocked by the global pause (D91). The restrictions live in `_update`, before
+/// the receiver callback.
 interface IReceivableNFT is IERC721 {
-    /// @notice Chamador nao e um escrow registrado (ou nao e o escrow do token).
+    /// @notice The caller is not a registered escrow (or not the token's escrow).
     error NotEscrow(address caller);
-    /// @notice Cessao durante uma trava do escrow.
+    /// @notice Transfer attempted while the escrow holds a lock.
     error ReceivableLocked(uint256 tokenId);
-    /// @notice Destino sem KYC valido.
+    /// @notice The recipient has no valid KYC.
     error RecipientNotVerified(address to);
 
-    /// @notice Emite o recebivel da negociacao do escrow chamador para `seller`.
-    /// @dev So escrow registrado; `tokenId = uint256(IEscrow(msg.sender).escrowId())`.
-    /// @param seller Vendedor da negociacao.
-    /// @return tokenId Id do recebivel.
+    /// @notice Mints the receivable of the calling escrow's deal to `seller`.
+    /// @dev Registered escrow only; `tokenId = uint256(IEscrow(msg.sender).escrowId())`.
+    /// @param seller Seller of the deal.
+    /// @return tokenId Id of the receivable.
     function mint(address seller) external returns (uint256 tokenId);
 
-    /// @notice Queima o recebivel do escrow chamador.
-    /// @dev So o escrow dono do token.
+    /// @notice Burns the calling escrow's receivable.
+    /// @dev Only the escrow that owns the token.
     function burn() external;
 
-    /// @notice Escrow da negociacao de `tokenId` (zero se nao existir).
-    /// @param tokenId Id do recebivel.
-    /// @return escrow Endereco do escrow.
+    /// @notice Escrow of the deal behind `tokenId` (zero if it does not exist).
+    /// @param tokenId Id of the receivable.
+    /// @return escrow Escrow address.
     function escrowOf(uint256 tokenId) external view returns (address escrow);
 }

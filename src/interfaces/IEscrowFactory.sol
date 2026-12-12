@@ -3,12 +3,14 @@ pragma solidity 0.8.39;
 
 import {AssetStandard, Voucher, VoucherStatus} from "../types/EscrowTypes.sol";
 
-/// @title Factory de negociacoes
-/// @notice Valida o voucher EIP-712 e o aceite do vendedor, cria cada negociacao como BeaconProxy por CREATE2 no
-/// grupo ativo e guarda a configuracao global: taxa, carencia, allowlist de ativos e pausa (D24, D25, D68, D74, D122).
-/// @dev Nasce pausada ate a verificacao do deploy (D118). Governanca pelo Timelock; pausa pelo Safe sem atraso.
+/// @title Deal factory
+/// @notice Validates the EIP-712 voucher and the seller's acceptance, creates each deal as a BeaconProxy via CREATE2 in
+/// the active group, and holds the global configuration: fee, settlement hold, delivery asset allowlist and pause
+/// (D24, D25, D68, D74, D122).
+/// @dev Deployed paused until the deployment is verified (D118). Governed by the Timelock; paused by the Safe without
+/// delay.
 interface IEscrowFactory {
-    /// @notice Negociacao criada.
+    /// @notice A deal was created.
     event EscrowCreated(
         bytes32 indexed escrowId,
         address indexed escrow,
@@ -21,158 +23,161 @@ interface IEscrowFactory {
         uint32 groupId,
         uint32 settlementHold
     );
-    /// @notice Grupo de implementacao criado, com o proprio beacon (D122).
+    /// @notice An implementation group was created, with its own beacon (D122).
     event GroupCreated(uint32 indexed groupId, address beacon, address implementation);
-    /// @notice Grupo em que as proximas negociacoes nascem.
+    /// @notice Group in which the next deals are created.
     event ActiveGroupChanged(uint32 oldGroupId, uint32 newGroupId);
-    /// @notice Carencia das proximas negociacoes (D133).
+    /// @notice Settlement hold of the next deals (D133).
     event SettlementHoldUpdated(uint32 oldHold, uint32 newHold);
-    /// @notice Voucher de negociacao cancelada off-chain (D66).
+    /// @notice Voucher of a deal cancelled off-chain (D66).
     event VoucherRevoked(bytes32 indexed escrowId);
-    /// @notice Taxa das proximas negociacoes (D64).
+    /// @notice Fee of the next deals (D64).
     event FeeUpdated(uint16 oldFeeBps, uint16 newFeeBps);
-    /// @notice Ativo de entrega incluido ou retirado da allowlist (D47).
+    /// @notice A delivery asset was added to or removed from the allowlist (D47).
     event DeliveryAssetUpdated(address indexed asset, AssetStandard standard, bool allowed);
 
-    /// @notice `msg.sender` nao e o comprador do voucher (D46).
+    /// @notice `msg.sender` is not the voucher's buyer (D46).
     error NotBuyer(address caller);
-    /// @notice Voucher fora da validade.
+    /// @notice The voucher has expired.
     error VoucherExpired(uint64 voucherDeadline);
-    /// @notice Voucher ja usado.
+    /// @notice The voucher was already used.
     error VoucherAlreadyUsed(bytes32 escrowId);
-    /// @notice Voucher revogado.
+    /// @notice The voucher was revoked.
     error VoucherIsRevoked(bytes32 escrowId);
-    /// @notice A assinatura nao recupera um TERMS_APPROVER.
+    /// @notice The signature does not recover a TERMS_APPROVER.
     error InvalidApproverSignature();
-    /// @notice Aceite do vendedor invalido (ERC-1271; D74, D90).
+    /// @notice Invalid seller acceptance (ERC-1271; D74, D90).
     error InvalidSellerSignature();
-    /// @notice Arbitro sem o papel ARBITER (D56).
+    /// @notice The arbiter lacks the ARBITER role (D56).
     error ArbiterNotAuthorized(address arbiter);
-    /// @notice Comprador ou vendedor sem KYC valido.
+    /// @notice The buyer or the seller has no valid KYC.
     error PartyNotVerified(address party);
-    /// @notice Endereco zero, comprador igual ao vendedor ou arbitro que e parte (D95).
+    /// @notice Zero address, buyer equal to seller, or an arbiter who is a party (D95).
     error InvalidParties();
-    /// @notice Ativo de entrega fora da allowlist (D47).
+    /// @notice The delivery asset is not allowlisted (D47).
     error DeliveryAssetNotAllowed(address asset);
-    /// @notice Valor zero ou fora do multiplo de CENT (D90).
+    /// @notice Zero amount or not a multiple of CENT (D90).
     error InvalidAmount(uint256 amount);
-    /// @notice Prazo no passado ou antes da validade do voucher (D95).
+    /// @notice Deadline in the past or before the voucher expiry (D95).
     error InvalidDeadline(uint64 deadline);
-    /// @notice Taxa acima de MAX_FEE_BPS (D69).
+    /// @notice Fee above MAX_FEE_BPS (D69).
     error FeeAboveMax(uint16 feeBps);
-    /// @notice Ativo nulo, igual ao BrlToken ou sem codigo (D102).
+    /// @notice Zero asset, the BrlToken itself, or an address without code (D102).
     error InvalidAsset(address asset);
-    /// @notice Padrao diferente de ERC20 e ERC721 (D63).
+    /// @notice Standard other than ERC20 or ERC721 (D63).
     error InvalidStandard(AssetStandard standard);
-    /// @notice Voucher de um grupo que nao e o ativo (D122, PROP-33).
+    /// @notice Voucher for a group that is not the active one (D122, PROP-33).
     error GroupNotActive(uint32 groupId, uint32 activeGroupId);
-    /// @notice Grupo sem beacon.
+    /// @notice The group has no beacon.
     error UnknownGroup(uint32 groupId);
-    /// @notice Troca para o grupo que ja e o ativo.
+    /// @notice Switching to the group that is already active.
     error GroupAlreadyActive(uint32 groupId);
-    /// @notice Implementacao sem codigo ou de outra factory (PROP-36).
+    /// @notice Implementation without code or bound to another factory (PROP-36).
     error InvalidImplementation(address implementation);
-    /// @notice Carencia fora de [MIN_SETTLEMENT_HOLD, MAX_SETTLEMENT_HOLD] (PROP-32).
+    /// @notice Settlement hold outside [MIN_SETTLEMENT_HOLD, MAX_SETTLEMENT_HOLD] (PROP-32).
     error InvalidSettlementHold(uint32 hold);
 
-    /// @notice Cria a negociacao do voucher `v` como BeaconProxy por CREATE2 e a inicializa na mesma transacao.
-    /// @dev Chamada pelo comprador; bloqueada pela pausa. Marca o voucher como usado e emite o recebivel ao vendedor.
-    /// @param v Voucher da negociacao.
-    /// @param approverSig Assinatura EIP-712 do voucher por um TERMS_APPROVER.
-    /// @param sellerSig Aceite EIP-712 do vendedor (SellerAcceptance), verificado por ERC-1271.
-    /// @return escrow Endereco da negociacao, igual a `predictEscrowAddress(v.escrowId, v.groupId)`.
+    /// @notice Creates the deal of voucher `v` as a BeaconProxy via CREATE2 and initializes it in the same
+    /// transaction.
+    /// @dev Called by the buyer; blocked by the pause. Marks the voucher as used and mints the receivable to the
+    /// seller.
+    /// @param v Deal voucher.
+    /// @param approverSig EIP-712 signature of the voucher by a TERMS_APPROVER.
+    /// @param sellerSig Seller's EIP-712 acceptance (SellerAcceptance), checked through ERC-1271.
+    /// @return escrow Address of the deal, equal to `predictEscrowAddress(v.escrowId, v.groupId)`.
     function createEscrow(Voucher calldata v, bytes calldata approverSig, bytes calldata sellerSig)
         external
         returns (address escrow);
 
-    /// @notice Revoga um voucher ainda nao usado (D66).
-    /// @dev Papel TERMS_APPROVER; liberada durante a pausa.
-    /// @param escrowId Id da negociacao do voucher.
+    /// @notice Revokes a voucher that was not used yet (D66).
+    /// @dev TERMS_APPROVER role; allowed while paused.
+    /// @param escrowId Deal id of the voucher.
     function revokeVoucher(bytes32 escrowId) external;
 
-    /// @notice Pausa global do sistema (D41, D68).
-    /// @dev Papel PAUSER (Safe), sem atraso.
+    /// @notice Global pause of the system (D41, D68).
+    /// @dev PAUSER role (Safe), without delay.
     function pause() external;
 
-    /// @notice Retira a pausa global e soma o tempo pausado em `totalPausedDuration` (D94).
-    /// @dev So o Timelock.
+    /// @notice Lifts the global pause and adds the paused time to `totalPausedDuration` (D94).
+    /// @dev Timelock only.
     function unpause() external;
 
-    /// @notice Taxa das proximas negociacoes; as abertas mantem a fotografada (D64).
-    /// @dev So o Timelock; `newFeeBps <= MAX_FEE_BPS`.
-    /// @param newFeeBps Nova taxa em bps.
+    /// @notice Fee of the next deals; open deals keep the fee captured at creation (D64).
+    /// @dev Timelock only; `newFeeBps <= MAX_FEE_BPS`.
+    /// @param newFeeBps New fee in basis points.
     function setFeeBps(uint16 newFeeBps) external;
 
-    /// @notice Inclui ou retira um ativo de entrega da allowlist (D47, D63).
-    /// @dev So o Timelock.
-    /// @param asset Contrato do ativo.
-    /// @param standard ERC20 ou ERC721.
-    /// @param allowed Verdadeiro para incluir.
+    /// @notice Adds a delivery asset to, or removes it from, the allowlist (D47, D63).
+    /// @dev Timelock only.
+    /// @param asset Asset contract.
+    /// @param standard ERC20 or ERC721.
+    /// @param allowed True to add.
     function setDeliveryAssetAllowed(address asset, AssetStandard standard, bool allowed) external;
 
-    /// @notice Cria um grupo de implementacao com um beacon novo, cujo dono e o Timelock (D122, PROP-36).
-    /// @dev So o Timelock.
-    /// @param implementation Implementacao do Escrow desta factory.
-    /// @return groupId Id do grupo criado.
+    /// @notice Creates an implementation group with a new beacon owned by the Timelock (D122, PROP-36).
+    /// @dev Timelock only.
+    /// @param implementation Escrow implementation bound to this factory.
+    /// @return groupId Id of the new group.
     function createGroup(address implementation) external returns (uint32 groupId);
 
-    /// @notice Define o grupo em que as proximas negociacoes nascem (D122).
-    /// @dev So o Timelock.
-    /// @param groupId Grupo existente e diferente do ativo.
+    /// @notice Sets the group in which the next deals are created (D122).
+    /// @dev Timelock only.
+    /// @param groupId Existing group, different from the active one.
     function setActiveGroup(uint32 groupId) external;
 
-    /// @notice Carencia das proximas negociacoes (D133).
-    /// @dev So o Timelock; dentro de [MIN_SETTLEMENT_HOLD, MAX_SETTLEMENT_HOLD].
-    /// @param newHold Nova carencia em segundos.
+    /// @notice Settlement hold of the next deals (D133).
+    /// @dev Timelock only; within [MIN_SETTLEMENT_HOLD, MAX_SETTLEMENT_HOLD].
+    /// @param newHold New settlement hold, in seconds.
     function setSettlementHold(uint32 newHold) external;
 
-    /// @notice Endereco que a negociacao `escrowId` tera no grupo `groupId` (o mesmo calculo do signer e do indexer).
-    /// @param escrowId Id da negociacao (salt do CREATE2).
-    /// @param groupId Grupo de implementacao.
-    /// @return escrow Endereco previsto.
+    /// @notice Address that deal `escrowId` will have in group `groupId` (the same computation as the signer and the
+    /// indexer).
+    /// @param escrowId Deal id (CREATE2 salt).
+    /// @param groupId Implementation group.
+    /// @return escrow Predicted address.
     function predictEscrowAddress(bytes32 escrowId, uint32 groupId) external view returns (address escrow);
 
-    /// @notice Se `account` e uma negociacao criada por esta factory.
-    /// @param account Endereco consultado.
-    /// @return registered Verdadeiro se `groupOf(account) != 0`.
+    /// @notice Whether `account` is a deal created by this factory.
+    /// @param account Address queried.
+    /// @return registered True if `groupOf(account) != 0`.
     function isEscrow(address account) external view returns (bool registered);
 
-    /// @notice Grupo da negociacao `escrow` (zero se nao for negociacao desta factory).
+    /// @notice Group of deal `escrow` (zero if it is not a deal of this factory).
     function groupOf(address escrow) external view returns (uint32 groupId);
 
-    /// @notice Beacon do grupo `groupId` (zero se nao existir).
+    /// @notice Beacon of group `groupId` (zero if it does not exist).
     function beaconOf(uint32 groupId) external view returns (address beacon);
 
-    /// @notice Quantidade de grupos criados.
+    /// @notice Number of groups created.
     function groupCount() external view returns (uint32 count);
 
-    /// @notice Grupo em que as proximas negociacoes nascem.
+    /// @notice Group in which the next deals are created.
     function activeGroupId() external view returns (uint32 groupId);
 
-    /// @notice Carencia, em segundos, das proximas negociacoes.
+    /// @notice Settlement hold of the next deals, in seconds.
     function settlementHold() external view returns (uint32 hold);
 
-    /// @notice Taxa, em bps, das proximas negociacoes.
+    /// @notice Fee of the next deals, in basis points.
     function feeBps() external view returns (uint16 fee);
 
-    /// @notice Teto da taxa, em bps (D69).
+    /// @notice Fee cap, in basis points (D69).
     function MAX_FEE_BPS() external view returns (uint16 maxFee);
 
-    /// @notice Padrao com que `asset` esta na allowlist (None se nao estiver).
+    /// @notice Standard under which `asset` is allowlisted (None if it is not).
     function deliveryAssets(address asset) external view returns (AssetStandard standard);
 
-    /// @notice Situacao do voucher da negociacao `escrowId`.
+    /// @notice Status of the voucher of deal `escrowId`.
     function voucherStatus(bytes32 escrowId) external view returns (VoucherStatus status);
 
-    /// @notice Digest EIP-712 do voucher, o mesmo que o signer assina.
+    /// @notice EIP-712 digest of the voucher, the same one the signer signs.
     /// @param v Voucher.
-    /// @return digest Hash tipado do voucher no dominio desta factory.
+    /// @return digest Typed hash of the voucher in this factory's domain.
     function hashVoucher(Voucher calldata v) external view returns (bytes32 digest);
 
-    /// @notice Se o sistema esta pausado (D68). Consultado por todas as negociacoes e satelites.
+    /// @notice Whether the system is paused (D68). Queried by every deal and satellite contract.
     function paused() external view returns (bool isPaused);
 
-    /// @notice Tempo total, em segundos, em que o sistema ficou pausado, incluindo a pausa em curso (D94).
-    /// @dev O prazo de arbitragem desconta esse tempo; a carencia nao.
+    /// @notice Total time, in seconds, the system has been paused, including an ongoing pause (D94).
+    /// @dev The arbitration period excludes this time; the settlement hold does not.
     function totalPausedDuration() external view returns (uint64 duration);
 }

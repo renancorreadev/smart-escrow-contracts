@@ -4,8 +4,8 @@ pragma solidity 0.8.39;
 import {Constants} from "../../../src/libraries/Constants.sol";
 import {BaseTest} from "../../utils/BaseTest.sol";
 
-/// @title Constantes
-/// @notice Prende os valores aprovados do catalogo de constantes e as relacoes entre eles.
+/// @title Constants
+/// @notice Pins the approved values of the constants catalog and the relations between them.
 contract ConstantsTest is BaseTest {
     function test_Constants_FeeValues() public pure {
         assertEq(Constants.MAX_FEE_BPS, 100, "D69");
@@ -17,7 +17,7 @@ contract ConstantsTest is BaseTest {
     function test_Constants_BrlUnits() public pure {
         assertEq(Constants.BRL_DECIMALS, 6, "D83");
         assertEq(Constants.CENT, 1e4, "D90");
-        // R$ 0,01 com 6 casas
+        // BRL 0.01 with 6 decimals
         assertEq(Constants.CENT, 10 ** (Constants.BRL_DECIMALS - 2));
         assertEq(Constants.BRL_NAME, "BRL", "D80");
         assertEq(Constants.BRL_SYMBOL, "BRL", "D80");
@@ -42,7 +42,7 @@ contract ConstantsTest is BaseTest {
         assertEq(Constants.EIP712_VERSION, "1");
     }
 
-    /// @dev A taxa maxima sobre qualquer valor multiplo de CENT nunca passa do valor (conservacao, I-C2).
+    /// @dev The maximum fee on any multiple of CENT never exceeds the amount itself (conservation, I-C2).
     function testFuzz_Constants_MaxFeeNeverExceedsAmount(uint256 cents) public pure {
         cents = bound(cents, 1, type(uint64).max);
         uint256 amount = cents * Constants.CENT;

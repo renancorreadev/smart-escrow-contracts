@@ -1,33 +1,33 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.39;
 
-/// @title Ancora da trilha de auditoria
-/// @notice Guarda em sequencia, sem lacunas, as raizes Merkle dos registros de auditoria off-chain (D28, D73, D104).
-/// @dev O AuditVerifier recalcula a raiz de uma faixa e compara com `rootOf(toSeq)`.
+/// @title Audit trail anchor
+/// @notice Stores, in sequence and without gaps, the Merkle roots of the off-chain audit records (D28, D73, D104).
+/// @dev The AuditVerifier recomputes the root of a range and compares it with `rootOf(toSeq)`.
 interface IAuditAnchor {
-    /// @notice Faixa [`fromSeq`, `toSeq`] ancorada com a raiz `merkleRoot`.
+    /// @notice Range [`fromSeq`, `toSeq`] anchored with root `merkleRoot`.
     event Anchored(uint64 indexed fromSeq, uint64 indexed toSeq, bytes32 merkleRoot);
 
-    /// @notice A faixa nao comeca logo depois da ultima ancorada.
+    /// @notice The range does not start right after the last anchored one.
     error NonSequentialAnchor(uint64 expectedFromSeq, uint64 fromSeq);
-    /// @notice `toSeq` menor que `fromSeq`.
+    /// @notice `toSeq` is lower than `fromSeq`.
     error InvalidRange(uint64 fromSeq, uint64 toSeq);
-    /// @notice Raiz igual a zero.
+    /// @notice The root is zero.
     error EmptyRoot();
 
-    /// @notice Ancora a raiz da faixa [`fromSeq`, `toSeq`].
-    /// @dev Papel AUDIT_ANCHOR; liberada durante a pausa. Exige `fromSeq == lastToSeq() + 1`.
-    /// @param merkleRoot Raiz Merkle dos registros da faixa.
-    /// @param fromSeq Primeiro numero de sequencia da faixa.
-    /// @param toSeq Ultimo numero de sequencia da faixa.
+    /// @notice Anchors the root of the range [`fromSeq`, `toSeq`].
+    /// @dev AUDIT_ANCHOR role; allowed while paused. Requires `fromSeq == lastToSeq() + 1`.
+    /// @param merkleRoot Merkle root of the records in the range.
+    /// @param fromSeq First sequence number of the range.
+    /// @param toSeq Last sequence number of the range.
     function anchor(bytes32 merkleRoot, uint64 fromSeq, uint64 toSeq) external;
 
-    /// @notice Ultimo numero de sequencia ancorado (zero antes da primeira ancora).
-    /// @return seq Ultimo `toSeq`.
+    /// @notice Last anchored sequence number (zero before the first anchor).
+    /// @return seq Last `toSeq`.
     function lastToSeq() external view returns (uint64 seq);
 
-    /// @notice Raiz da faixa que termina em `toSeq` (zero se nao existir).
-    /// @param toSeq Ultimo numero de sequencia da faixa.
-    /// @return root Raiz Merkle.
+    /// @notice Root of the range ending at `toSeq` (zero if it does not exist).
+    /// @param toSeq Last sequence number of the range.
+    /// @return root Merkle root.
     function rootOf(uint64 toSeq) external view returns (bytes32 root);
 }

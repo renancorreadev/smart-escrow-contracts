@@ -4,8 +4,9 @@ pragma solidity 0.8.39;
 import {Roles} from "../../../src/libraries/Roles.sol";
 import {BaseTest} from "../../utils/BaseTest.sol";
 
-/// @title Ids dos papeis
-/// @notice Prende a tabela de papeis do catalogo de constantes: backend, signer e deploy dependem destes numeros.
+/// @title Role ids
+/// @notice Pins the role table from the constants catalog: the backend, the signer and the deploy scripts depend on
+/// these numbers.
 contract RolesTest is BaseTest {
     function test_Roles_IdsMatchCatalog() public pure {
         assertEq(Roles.ADMIN_ROLE, 0);
@@ -39,23 +40,23 @@ contract RolesTest is BaseTest {
         ];
         for (uint256 i; i < ids.length; ++i) {
             for (uint256 j = i + 1; j < ids.length; ++j) {
-                assertTrue(ids[i] != ids[j], "id de papel repetido");
+                assertTrue(ids[i] != ids[j], "duplicate role id");
             }
         }
     }
 
-    /// @dev O papel 0 e o admin do proprio AccessManager do OpenZeppelin, e nenhum papel nosso e o PUBLIC_ROLE.
+    /// @dev Role 0 is the admin of OpenZeppelin's AccessManager itself, and none of our roles is the PUBLIC_ROLE.
     function test_Roles_AdminAndPublicMatchAccessManager() public view {
         assertEq(Roles.ADMIN_ROLE, accessManager.ADMIN_ROLE());
         assertTrue(Roles.PAYMENT_REVERSER < accessManager.PUBLIC_ROLE());
     }
 
-    /// @dev D101: papel operacional so vale 48 h depois da concessao.
+    /// @dev D101: an operational role only takes effect 48 h after it is granted.
     function test_Roles_OperationalGrantDelayIs48Hours() public pure {
         assertEq(Roles.OPERATIONAL_GRANT_DELAY, 48 hours);
     }
 
-    /// @dev O helper liga a funcao `restricted` ao papel, como o DeploymentBootstrap fara (D96).
+    /// @dev The helper binds the `restricted` function to the role, as the DeploymentBootstrap will (D96).
     function test_SetFunctionRole_BindsSelectorToRole() public {
         address target = makeAddr("target");
         bytes4 selector = bytes4(keccak256("setKyc(address,uint64)"));

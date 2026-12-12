@@ -6,9 +6,9 @@ import {IEscrowFactory} from "../../../src/interfaces/IEscrowFactory.sol";
 import {MockEscrow} from "../../mocks/MockEscrow.sol";
 import {BaseTest} from "../../utils/BaseTest.sol";
 
-/// @title Mocks respondem pela ABI real
-/// @notice Os satelites chamam a factory e o escrow pelas interfaces reais. Se um mock divergir da interface, os
-/// testes dos satelites passariam contra uma ABI que nao existe; estes testes falham antes.
+/// @title Mocks answer through the real ABI
+/// @notice The satellites call the factory and the escrow through the real interfaces. If a mock diverged from the
+/// interface, the satellite tests would pass against an ABI that does not exist; these tests fail first.
 contract MocksTest is BaseTest {
     function test_MockEscrowFactory_AnswersThroughInterface() public {
         IEscrowFactory asInterface = IEscrowFactory(address(factory));
@@ -26,7 +26,7 @@ contract MocksTest is BaseTest {
     }
 
     function test_MockEscrow_AnswersThroughInterface() public {
-        bytes32 id = keccak256("negociacao-1");
+        bytes32 id = keccak256("deal-1");
         MockEscrow escrow = new MockEscrow(id);
         IEscrow asInterface = IEscrow(address(escrow));
         assertEq(asInterface.escrowId(), id);

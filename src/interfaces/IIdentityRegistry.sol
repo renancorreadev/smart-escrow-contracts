@@ -1,38 +1,39 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.39;
 
-/// @title Registro de KYC on-chain
-/// @notice Status de KYC por endereco, sem nenhum dado pessoal: so a validade (D26, D43, D72).
-/// @dev Lido pela factory (partes), pelo escrow (detentor no settle) e pelo recebivel (destino de cada cessao).
+/// @title On-chain KYC registry
+/// @notice KYC status per address, without any personal data: only its expiry (D26, D43, D72).
+/// @dev Read by the factory (parties), by the escrow (holder at settlement) and by the receivable (recipient of every
+/// transfer).
 interface IIdentityRegistry {
-    /// @notice KYC registrado ou renovado ate `validUntil`.
+    /// @notice KYC registered or renewed until `validUntil`.
     event KycSet(address indexed account, uint64 validUntil);
-    /// @notice KYC revogado antes da validade.
+    /// @notice KYC revoked before its expiry.
     event KycRevoked(address indexed account);
 
-    /// @notice Validade no passado (ou agora).
+    /// @notice The expiry is not in the future.
     error InvalidValidUntil(uint64 validUntil);
-    /// @notice Endereco nulo.
+    /// @notice Zero address.
     error InvalidAccount(address account);
 
-    /// @notice Registra ou renova o KYC de `account` ate `expiry`.
-    /// @dev Papel KYC_REGISTRAR; bloqueada pela pausa global.
-    /// @param account Conta (smart account da parte).
-    /// @param expiry Timestamp em que o KYC deixa de valer.
+    /// @notice Registers or renews the KYC of `account` until `expiry`.
+    /// @dev KYC_REGISTRAR role; blocked by the global pause.
+    /// @param account Account (the party's smart account).
+    /// @param expiry Timestamp at which the KYC stops being valid.
     function setKyc(address account, uint64 expiry) external;
 
-    /// @notice Revoga o KYC de `account` imediatamente.
-    /// @dev Papel KYC_REGISTRAR; liberada durante a pausa (D91): revogar sempre precisa funcionar.
-    /// @param account Conta a revogar.
+    /// @notice Revokes the KYC of `account` immediately.
+    /// @dev KYC_REGISTRAR role; allowed while paused (D91): revocation must always work.
+    /// @param account Account to revoke.
     function revokeKyc(address account) external;
 
-    /// @notice Se `account` tem KYC valido agora. Expira sozinho, sem transacao (D104).
-    /// @param account Conta consultada.
-    /// @return verified Verdadeiro enquanto `block.timestamp < validUntil(account)`.
+    /// @notice Whether `account` has a valid KYC now. It expires on its own, without a transaction (D104).
+    /// @param account Account queried.
+    /// @return verified True while `block.timestamp < validUntil(account)`.
     function isVerified(address account) external view returns (bool verified);
 
-    /// @notice Validade do KYC de `account` (zero se nunca registrado ou revogado).
-    /// @param account Conta consultada.
-    /// @return expiry Timestamp em que o KYC deixa de valer.
+    /// @notice KYC expiry of `account` (zero if never registered or if revoked).
+    /// @param account Account queried.
+    /// @return expiry Timestamp at which the KYC stops being valid.
     function validUntil(address account) external view returns (uint64 expiry);
 }
