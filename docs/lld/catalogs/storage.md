@@ -76,6 +76,11 @@ proxies e só mudam com upgrade do Beacon.
 
 Nenhum campo próprio. `FACTORY` imutável na implementação.
 
+Saldos e oferta ficam no namespace do OpenZeppelin `openzeppelin.storage.ERC20`
+(`0x52c63247e1f47db19d5ce0460030c497f067ca4cebf71ba98eeadabe20bace00`): `_balances` no slot + 0 e `_totalSupply` no
+slot + 2, conferidos por `test_Storage_UsesErc20Namespace`. `_allowances` (slot + 1) nunca é escrito, porque
+`approve` reverte. Storage herdado: `AccessManagedUpgradeable` e `Initializable`.
+
 ## ReceivableNFT: `smartescrow.storage.ReceivableNFT`
 
 | Campo | Tipo | Inicial | Escrito por | Lido por |

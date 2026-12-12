@@ -92,11 +92,13 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 
 | Assinatura | Vis. | Mut. | Chamador | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `initialize(address accessManager, address factory)` — nome e símbolo `BRL`, 6 casas (D80, D83) | external | nonpayable | deploy | — | `flows/deploy/` | PROPOSED |
-| `mint(uint256 amount)` — emite para o próprio `msg.sender` | external | nonpayable | escrow registrado (`factory.isEscrow`) | — (a pausa é conferida no `fundPayment`) | `flows/brl-token/brl-token` | PROPOSED |
-| `burn(uint256 amount)` — queima do saldo do `msg.sender` | external | nonpayable | escrow registrado | — | `flows/brl-token/brl-token` | PROPOSED |
-| `transfer`, `transferFrom`, `approve` (herdadas) | external | nonpayable | — | — | sempre revertem: `TransferDisabled()` (`flows/brl-token/brl-token`) | PROPOSED |
-| `balanceOf`, `totalSupply`, `decimals`, `name`, `symbol` (herdadas) | external | view | qualquer | — | — | PROPOSED |
+| `constructor(address factory)` — `FACTORY` imutável (previsto no deploy) e `_disableInitializers()` (PROP-22, D162) | — | — | deploy da implementação | — | `flows/deploy/` | IMPLEMENTED |
+| `initialize(address accessManager)` — nome e símbolo `BRL` (D80) | external | nonpayable | deploy | — | `flows/deploy/` | IMPLEMENTED |
+| `mint(uint256 amount)` — emite para o próprio `msg.sender` | external | nonpayable | escrow registrado (`factory.isEscrow`) | — (a pausa é conferida no `fundPayment`) | `flows/brl-token/brl-token` | IMPLEMENTED |
+| `burn(uint256 amount)` — queima do saldo do `msg.sender` | external | nonpayable | escrow registrado | — | `flows/brl-token/brl-token` | IMPLEMENTED |
+| `transfer`, `transferFrom`, `approve` (sobrescritas, `pure`) | external | pure | — | — | sempre revertem: `TransferDisabled()` (`flows/brl-token/brl-token`) | IMPLEMENTED |
+| `decimals()` — 6 (D83), `pure` | external | pure | qualquer | — | — | IMPLEMENTED |
+| `balanceOf`, `totalSupply`, `allowance` (sempre 0), `name`, `symbol`, `FACTORY` | external | view | qualquer | — | — | IMPLEMENTED |
 
 ## ReceivableNFT (ERC-721, UUPS)
 

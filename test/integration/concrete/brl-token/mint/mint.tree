@@ -1,0 +1,10 @@
+Mint_BrlToken_Integration_Concrete_Test
+├── when caller not registered escrow
+│  └── it should revert with {NotEscrow}.
+└── when caller registered escrow
+   ├── when amount zero
+   │  └── it should revert with {InvalidAmount}.
+   └── when amount not zero
+      ├── it should increase the escrow balance.
+      ├── it should increase the total supply.
+      └── it should emit {Transfer} from the zero address.

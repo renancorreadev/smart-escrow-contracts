@@ -78,8 +78,10 @@
 
 | Requisito | Função | Caminho (nó) | Resultado esperado | Teste previsto | Invariante / ameaça |
 | --- | --- | --- | --- | --- | --- |
-| D76 | `BrlToken` transferências | `_update` com `from` e `to` ≠ 0 | `TransferDisabled` | `test_RevertWhen_BrlTransfer`, `test_RevertWhen_BrlApprove` | I-C14 |
-| D82 | `BrlToken.mint` | não escrow | `NotEscrow` | `test_RevertWhen_MintByNonEscrow` | T39 |
+| D76 | `BrlToken` transferências | `transfer`, `transferFrom`, `approve`; `_update` com `from` e `to` ≠ 0 | `TransferDisabled` | **implementados:** `test_RevertWhen_Transfer`, `test_RevertWhen_TransferFrom`, `test_RevertWhen_Approve`, `test_RevertWhen_UpdateMovesTokensBetweenTwoAccounts` (harness), `testFuzz_RevertWhen_AnyTransfer`, `invariant_ForbiddenRoutesAlwaysRejected` | I-C14 |
+| D82 | `BrlToken.mint`, `burn` | não escrow | `NotEscrow` | **implementados:** `test_RevertWhen_CallerNotRegisteredEscrow` (mint e burn), `testFuzz_RevertWhen_MintByNonEscrow`, `invariant_OutsidersNeverHoldBrl` | T39 |
+| D76 | `BrlToken` | soma dos saldos | `totalSupply` = soma dos saldos dos escrows | **implementado:** `invariant_SupplyEqualsSumOfEscrowBalances` | I-C14 |
+| D80, D83, D104 | `BrlToken` | metadados; `mint(0)` | `BRL`, 6 casas; `InvalidAmount` | **implementados:** `test_Initialize_SetsMetadata`, `test_RevertWhen_AmountZero` | — |
 | D26, D104 | `ReceivableNFT` (3 rotas + mint) | KYC do destino | `RecipientNotVerified` | `test_RevertWhen_ReceivableToUnverified` (cada rota) | I-C8 |
 | D60 | `ReceivableNFT` | trava de 3 dias | `ReceivableLocked` | `testFuzz_ReceivableLockWindow` | I-C7 |
 | D91 | `ReceivableNFT` | pausa | `EnforcedPause` | `test_RevertWhen_ReceivableTransferWhilePaused` | — |
@@ -111,3 +113,4 @@
 | I-C19 | criar grupos, trocar o ativo, criar negociações em grupos diferentes e fazer upgrade de um grupo |
 | I-C7, I-C8 | as anteriores mais cessões do NFT entre contas com e sem KYC |
 | I-C14, I-C15 | as anteriores mais tentativas de transferência de BRL |
+| I-C14 (só o token, **implementado**) | `BrlTokenHandler`: mint e burn de três escrows, transferências, aprovações, mint de conta de fora e burn acima do saldo |

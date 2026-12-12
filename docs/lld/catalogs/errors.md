@@ -81,6 +81,8 @@
 | `InvalidAccount(address account)` | endereço nulo (também `factory` no constructor e `accessManager` no `initialize`, D162) | `IdentityRegistry.setKyc`, `revokeKyc`, `constructor`, `initialize` |
 | `EnforcedPause()` | `FACTORY.paused()` verdadeiro; declarado na `IIdentityRegistry` com o mesmo seletor do OpenZeppelin, porque o registry não herda `Pausable` | `IdentityRegistry.setKyc` |
 | `InvalidAmount(uint256 amount)` | `mint` de zero | `BrlToken.mint` |
+| `InvalidAccount(address account)` | `factory` nulo no constructor ou `accessManager` nulo no `initialize` | `BrlToken` |
+| `ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)` (herdado) | escrow queima mais do que tem | `BrlToken.burn` |
 | `NonSequentialAnchor(uint64 expectedFromSeq, uint64 fromSeq)` | `fromSeq != lastToSeq + 1` (D73) | `AuditAnchor.anchor` |
 | `InvalidRange(uint64 fromSeq, uint64 toSeq)` | `toSeq < fromSeq` | `AuditAnchor.anchor` |
 | `EmptyRoot()` | `merkleRoot == bytes32(0)` | `AuditAnchor.anchor` |
