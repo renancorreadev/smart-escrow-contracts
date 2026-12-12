@@ -1,8 +1,8 @@
-# CI do smart-escrow-contracts (D141, ADR 0021). A esteira vem dos workflows reutilizaveis do smart-escrow, fixados
-# por SHA: corrigir um gate la e trazer para ca e um bump deste SHA, revisado como qualquer mudanca.
+# CI do smart-escrow-contracts (D141, ADR 0021, ADR 0023). A esteira vem dos workflows reutilizaveis do smart-escrow,
+# fixados por SHA: corrigir um gate la e trazer para ca e um bump deste SHA, revisado como qualquer mudanca.
 #
-# Os nomes dos checks ("seguranca / gitleaks", "seguranca / semgrep", "contratos / foundry (...)") sao obrigatorios
-# na protecao da main (.github/branch-protection.json).
+# Checks obrigatorios na protecao da main (.github/branch-protection.json): "titulo do PR / conventional commits",
+# "seguranca / gitleaks", "seguranca / semgrep" e "contratos / foundry (...)".
 name: ci
 
 on:
@@ -18,14 +18,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pr-title:
+    name: titulo do PR
+    if: github.event_name == 'pull_request'
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-pr-title.yml@fb8c8e7c429914a05040186688d509b7a40c2d5d
+
   security:
     name: seguranca
-    uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@a9bf88a0a04fa1a8e6cf7985c231964facef8350
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@fb8c8e7c429914a05040186688d509b7a40c2d5d
     with:
-      ci-ref: a9bf88a0a04fa1a8e6cf7985c231964facef8350
+      ci-ref: fb8c8e7c429914a05040186688d509b7a40c2d5d
 
   contracts:
     name: contratos
-    uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@a9bf88a0a04fa1a8e6cf7985c231964facef8350
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@fb8c8e7c429914a05040186688d509b7a40c2d5d
     with:
-      ci-ref: a9bf88a0a04fa1a8e6cf7985c231964facef8350
+      ci-ref: fb8c8e7c429914a05040186688d509b7a40c2d5d
