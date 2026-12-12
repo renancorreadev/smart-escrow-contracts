@@ -1,0 +1,54 @@
+name: Achado de segurança (desenvolvimento)
+description: Achado da revisão do diff, da auditoria, do Slither ou do fuzz em código ainda não implantado em produção.
+title: "[SEC] - "
+labels: [seguranca]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Código já implantado com valor em risco?** Não abra issue pública: use
+        [Security advisory privado](https://github.com/renancorreadev/smart-escrow-contracts/security/advisories/new).
+        Este formulário é para achados de desenvolvimento. Cada achado confirmado é corrigido com teste de regressão.
+  - type: dropdown
+    id: severidade
+    attributes:
+      label: Severidade
+      options: [Crítica, Alta, Média, Baixa, Informativa]
+    validations:
+      required: true
+  - type: dropdown
+    id: origem
+    attributes:
+      label: Origem
+      options: [revisão do diff, auditoria do marco, Slither, fuzz ou invariante, teste de mutação, outra]
+    validations:
+      required: true
+  - type: input
+    id: local
+    attributes:
+      label: Localização
+      placeholder: src/Escrow.sol:142 (settle)
+    validations:
+      required: true
+  - type: textarea
+    id: impacto
+    attributes:
+      label: Descrição e impacto
+      description: O que um atacante consegue fazer e em que condições.
+    validations:
+      required: true
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Evidência
+      description: Teste que demonstra o achado, ou o motivo de ser verdadeiro positivo.
+      render: solidity
+  - type: textarea
+    id: correcao
+    attributes:
+      label: Correção sugerida
+  - type: input
+    id: adrs
+    attributes:
+      label: ADRs ou ameaças relacionados
+      placeholder: "0016, T50"
