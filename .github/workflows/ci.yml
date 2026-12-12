@@ -20,12 +20,12 @@ concurrency:
 jobs:
   security:
     name: seguranca
-    uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@__SMART_ESCROW_SHA__
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@a9bf88a0a04fa1a8e6cf7985c231964facef8350
     with:
-      ci-ref: __SMART_ESCROW_SHA__
+      ci-ref: a9bf88a0a04fa1a8e6cf7985c231964facef8350
 
   contracts:
     name: contratos
-    uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@__SMART_ESCROW_SHA__
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@a9bf88a0a04fa1a8e6cf7985c231964facef8350
     with:
-      ci-ref: __SMART_ESCROW_SHA__
+      ci-ref: a9bf88a0a04fa1a8e6cf7985c231964facef8350
