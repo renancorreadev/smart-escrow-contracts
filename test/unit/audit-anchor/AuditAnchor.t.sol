@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.39;
 
+import {AuditAnchor} from "../../../src/AuditAnchor.sol";
+import {IAuditAnchor} from "../../../src/interfaces/IAuditAnchor.sol";
+import {Constants} from "../../../src/libraries/Constants.sol";
+import {AuditAnchor_Base_Test} from "../../integration/concrete/audit-anchor/AuditAnchor.Base.t.sol";
 import {IAccessManaged} from "@openzeppelin/contracts/access/manager/IAccessManaged.sol";
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {ERC1967Utils} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Utils.sol";
 import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
-import {stdError} from "forge-std/StdError.sol";
-
-import {AuditAnchor} from "../../../src/AuditAnchor.sol";
-import {IAuditAnchor} from "../../../src/interfaces/IAuditAnchor.sol";
-import {AuditAnchor_Base_Test} from "../../integration/concrete/audit-anchor/AuditAnchor.Base.t.sol";
 
 /// @title AuditAnchor unit tests
 /// @notice Initialization, upgrade authorization, storage layout and the sequence rule (D73, D104).
@@ -100,14 +99,34 @@ contract AuditAnchor_Unit_Test is AuditAnchor_Base_Test {
         assertEq(auditAnchor.rootOf(1), ROOT);
     }
 
-    /// @dev Review L-01: once a range ends at type(uint64).max, `lastToSeq + 1` overflows and every later anchor
-    /// reverts with Panic(0x11) until an upgrade. Reaching it needs the AUDIT_ANCHOR key (revoked by the Safe at once).
-    function test_AnchorAtMaxSeq_BlocksFurtherAnchors() external {
-        vm.startPrank(anchorer);
+    /// @dev Review L-01, fixed by OPEN-32: a compromised key can no longer jump the sequence to type(uint64).max,
+    /// which used to make `lastToSeq + 1` overflow and block every later anchor until an upgrade.
+    function test_RevertWhen_JumpToMaxSeq() external {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAuditAnchor.BatchTooLarge.selector, type(uint64).max, Constants.AUDIT_MAX_BATCH_SIZE
+            )
+        );
+        vm.prank(anchorer);
         auditAnchor.anchor(ROOT, 1, type(uint64).max);
-        vm.expectRevert(stdError.arithmeticError);
-        auditAnchor.anchor(keccak256("batch-2"), 1, 1);
-        vm.stopPrank();
+    }
+
+    /// @dev A batch of exactly AUDIT_MAX_BATCH_SIZE events is accepted.
+    function test_Anchor_BatchAtMaxSize() external {
+        vm.prank(anchorer);
+        auditAnchor.anchor(ROOT, 1, Constants.AUDIT_MAX_BATCH_SIZE);
+        assertEq(auditAnchor.lastToSeq(), Constants.AUDIT_MAX_BATCH_SIZE);
+    }
+
+    /// @dev Any batch above the limit reverts, wherever the sequence stands.
+    function testFuzz_RevertWhen_BatchAboveMaxSize(uint64 extra) external {
+        extra = uint64(bound(extra, 1, type(uint64).max - Constants.AUDIT_MAX_BATCH_SIZE - 1));
+        uint64 toSeq = Constants.AUDIT_MAX_BATCH_SIZE + extra;
+        vm.expectRevert(
+            abi.encodeWithSelector(IAuditAnchor.BatchTooLarge.selector, toSeq, Constants.AUDIT_MAX_BATCH_SIZE)
+        );
+        vm.prank(anchorer);
+        auditAnchor.anchor(ROOT, 1, toSeq);
     }
 
     /* ---------------------------------------------------------------- storage (ERC-7201) */
