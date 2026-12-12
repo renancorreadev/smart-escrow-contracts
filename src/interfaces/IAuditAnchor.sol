@@ -14,6 +14,8 @@ interface IAuditAnchor {
     error InvalidRange(uint64 fromSeq, uint64 toSeq);
     /// @notice The root is zero.
     error EmptyRoot();
+    /// @notice Zero address (the AccessManager at initialization).
+    error InvalidAccount(address account);
 
     /// @notice Anchors the root of the range [`fromSeq`, `toSeq`].
     /// @dev AUDIT_ANCHOR role; allowed while paused. Requires `fromSeq == lastToSeq() + 1`.
