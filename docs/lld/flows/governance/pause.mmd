@@ -1,0 +1,33 @@
+%% PROPOSED - EscrowFactory.pause: pausa global imediata pelo Safe (D41, D68). Uma tx para todas as negociacoes.
+flowchart TD
+    A(["EscrowFactory.pause()"])
+    A --> M01["MODIFIER: restricted (AccessManaged)"]
+    M01 --> I01[/"EXTERNAL view: ACCESS_MANAGER.canCall(msg.sender, address(this), pause.selector)"/]
+    I01 --> C01{"immediate == true? (Safe com PAUSER, atraso zero)"}
+    C01 -->|Nao| R01["REVERT: AccessManagedUnauthorized(msg.sender)"]
+    C01 -->|Sim| M02["MODIFIER: whenNotPaused"]
+    M02 --> C02{"paused() == false?"}
+    C02 -->|Nao| R02["REVERT: EnforcedPause() - ja pausado"]
+
+    subgraph Effects
+        C02 -->|Sim| E01["WRITE: paused false → true"]
+        E01 --> E02["WRITE: pausedAt 0 → block.timestamp (D94)"]
+    end
+
+    E02 --> V01["EMIT: Paused(msg.sender)"]
+    V01 --> Z(["Sucesso: Escrow, NFT e IdentityRegistry passam a ver paused() == true na proxima chamada"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02 check
+    class E01,E02 effect
+    class I01 ext
+    class V01,Z event
+    class R01,R02,F fail
+    class M01,M02 mod

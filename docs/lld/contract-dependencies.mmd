@@ -1,0 +1,59 @@
+%% DRAFT - Dependencias entre contratos (quem chama quem). Setas tracejadas = consulta (view).
+flowchart LR
+    subgraph GOV["Governanca"]
+        SAFE["Safe 2 de 3"]
+        TL["TimelockController 48 h"]
+        AM["AccessManager"]
+    end
+    subgraph CORE["Nucleo"]
+        FAC["EscrowFactory - UUPS"]
+        BEA["UpgradeableBeacon"]
+        ESC["Escrow - BeaconProxy por negociacao"]
+        NFT["ReceivableNFT - UUPS"]
+        IR["IdentityRegistry - UUPS"]
+        AA["AuditAnchor - UUPS"]
+        BRL["BrlToken - UUPS, restrito"]
+    end
+    TOK[/"Tokens ERC-20 da allowlist"/]
+    SIG(("Signer da plataforma"))
+    PARTY(("Partes e arbitro"))
+
+    SAFE -->|"agenda e executa"| TL
+    SAFE -->|"pausa e revoga sem atraso"| AM
+    TL -->|"admin"| AM
+    TL -->|"upgradeTo"| BEA
+    TL -->|"upgrade UUPS, taxa, allowlist"| FAC
+    TL -->|"upgrade UUPS"| NFT
+    TL -->|"upgrade UUPS"| IR
+    TL -->|"upgrade UUPS"| AA
+
+    PARTY -->|"createEscrow com voucher"| FAC
+    FAC -->|"CREATE2 BeaconProxy + initialize"| ESC
+    ESC -.->|"implementation()"| BEA
+    FAC -.->|"hasRole TERMS_APPROVER, ARBITER"| AM
+    FAC -.->|"KYC das partes"| IR
+    ESC -->|"mint, lock, unlock, burn"| NFT
+    ESC -.->|"hasRole ATTESTOR, SETTLER"| AM
+    ESC -.->|"KYC do detentor"| IR
+    ESC -.->|"isPaused, feeBps, treasury"| FAC
+    ESC -->|"safeTransfer, safeTransferFrom (entrega)"| TOK
+    ESC -->|"mint no fundPayment, burn no desfecho"| BRL
+    BRL -.->|"isEscrow"| FAC
+    TL -->|"upgrade UUPS"| BRL
+    NFT -.->|"isEscrow"| FAC
+    NFT -.->|"KYC do destino"| IR
+    NFT -.->|"estado e deadline"| ESC
+    PARTY -->|"deposit, settle, openDispute, resolveDispute, refund"| ESC
+    PARTY -->|"transferencia do recebivel"| NFT
+    SIG -->|"fundPayment, attest, settle"| ESC
+    SIG -->|"setKyc, revokeKyc"| IR
+    SIG -->|"anchor"| AA
+    IR -.->|"hasRole KYC_REGISTRAR"| AM
+    AA -.->|"hasRole AUDIT_ANCHOR"| AM
+
+    classDef gov fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef core fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    class SAFE,TL,AM gov
+    class FAC,BEA,ESC,NFT,IR,AA,BRL core
+    class TOK,SIG,PARTY ext

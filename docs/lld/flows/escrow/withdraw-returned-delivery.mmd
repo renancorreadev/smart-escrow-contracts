@@ -1,0 +1,46 @@
+%% PROPOSED - Escrow.withdrawReturnedDelivery: o vendedor retira a entrega on-chain devolvida no reembolso (padrao pull, D99).
+%% Destino sempre o proprio vendedor (D105). Liberada durante a pausa: e uma saida, como o refund.
+flowchart TD
+    A(["Escrow.withdrawReturnedDelivery()"])
+    A --> M01["MODIFIER: nonReentrant - SEM checagem de pausa (D99)"]
+
+    subgraph Checks
+        M01 --> C01{"state == Refunded?"}
+        C01 -->|Nao| R01["REVERT: InvalidState(state)"]
+        C01 -->|Sim| C02{"msg.sender == seller?"}
+        C02 -->|Nao| R02["REVERT: Unauthorized(msg.sender)"]
+        C02 -->|Sim| C03{"deliveryReturnPending == true?"}
+        C03 -->|Nao| R03["REVERT: NothingToWithdraw()"]
+    end
+
+    C03 -->|Sim| E01["WRITE: deliveryReturnPending true → false (CEI)"]
+    E01 --> C05{"delivery.standard == ERC20?"}
+
+    subgraph Interactions
+        C05 -->|Sim| I01[/"EXTERNAL: SafeERC20.safeTransfer(delivery.asset, seller, delivery.amountOrId)"/]
+        C05 -->|Nao, ERC721| I02[/"EXTERNAL: IERC721(delivery.asset).transferFrom(address(this), seller, tokenId) - sem callback (D92)"/]
+        I01 -->|falha| R05["REVERT: SafeERC20FailedOperation(asset) - token pausado ou vendedor bloqueado; devolucao continua pendente"]
+        I02 -->|falha| R06["REVERT: erro do ERC-721 - devolucao continua pendente"]
+    end
+
+    I01 -->|ok| V01["EMIT: DeliveryReturnWithdrawn(escrowId, seller, asset, amountOrId)"]
+    I02 -->|ok| V01
+    V01 --> Z(["Sucesso: entrega devolvida ao vendedor"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+    R05 --> F
+    R06 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02,C03,C05 check
+    class E01 effect
+    class I01,I02 ext
+    class V01,Z event
+    class R01,R02,R03,R05,R06,F fail
+    class M01 mod

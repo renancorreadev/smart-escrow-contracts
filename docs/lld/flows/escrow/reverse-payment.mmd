@@ -1,0 +1,45 @@
+%% PROPOSED - Escrow.reversePayment: desfaz uma negociacao nao liquidada quando o Pix de entrada sofre MED (D135).
+%% Fronteira de confianca: o signer so assina com ordem de reversao do banco sobre o mesmo pixId e maker-checker (I-O19).
+flowchart TD
+    A(["Escrow.reversePayment(bytes32 reversalCommitment)"])
+    A --> M01["MODIFIER: nonReentrant"]
+    M01 --> I00[/"EXTERNAL view: IEscrowFactory(FACTORY).paused()"/]
+    I00 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+
+    subgraph Checks
+        C00 -->|Sim| I01[/"EXTERNAL view: ACCESS_MANAGER.hasRole(PAYMENT_REVERSER, msg.sender)"/]
+        I01 --> C01{"isMember?"}
+        C01 -->|Nao| R01["REVERT: Unauthorized(msg.sender)"]
+        C01 -->|Sim| C02{"executionDelay == 0?"}
+        C02 -->|Nao| R02["REVERT: RoleHasExecutionDelay(PAYMENT_REVERSER)"]
+        C02 -->|Sim| C03{"state em Active, Ready ou Disputed?"}
+        C03 -->|Nao| R03["REVERT: InvalidState(state) - Settled e PaymentHeld nunca revertem"]
+        C03 -->|Sim| C04{"payment.fulfilled?"}
+        C04 -->|Nao| R04["REVERT: PaymentNotFunded()"]
+        C04 -->|Sim| C05{"reversalCommitment != 0?"}
+        C05 -->|Nao| R05["REVERT: EmptyCommitment()"]
+    end
+
+    C05 -->|Sim| V01["EMIT: PaymentReversed(escrowId, reversalCommitment)"]
+    V01 --> X01[["INTERNAL: _refund(RefundReason.PaymentReversed) - ver flows/escrow/refund"]]
+    X01 --> Z(["Sucesso: Refunded - banco devolve o Pix a conta de origem pelo MED"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02,C03,C04,C05 check
+    class I00,I01 ext
+    class X01 effect
+    class V01,Z event
+    class R00,R01,R02,R03,R04,R05,F fail
+    class M01 mod

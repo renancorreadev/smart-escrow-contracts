@@ -1,0 +1,65 @@
+%% PROPOSED - Escrow.resolveDispute: o arbitro decide dentro do prazo (D54, D67, D92, D94).
+flowchart TD
+    A(["Escrow.resolveDispute(Outcome outcome)"])
+    A --> M01["MODIFIER: nonReentrant"]
+    M01 --> I00[/"EXTERNAL view: IEscrowFactory(FACTORY).paused()"/]
+    I00 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+
+    subgraph Checks
+        C00 -->|Sim| C01{"state == Disputed?"}
+        C01 -->|Nao| R01["REVERT: InvalidState(state)"]
+        C01 -->|Sim| C02{"msg.sender == arbiter?"}
+        C02 -->|Nao| R02["REVERT: NotArbiter(msg.sender)"]
+        C02 -->|Sim| I01[/"EXTERNAL view: ACCESS_MANAGER.hasRole(ARBITER, arbiter)"/]
+        I01 --> C03{"isMember e executionDelay == 0?"}
+        C03 -->|Nao| R03["REVERT: ArbiterRevoked(arbiter) - aguarda substituto (D71) ou prazo"]
+        C03 -->|Sim| I02[/"EXTERNAL view: endsAt = arbitrationEndsAt() (D94)"/]
+        I02 --> C04{"block.timestamp < endsAt?"}
+        C04 -->|Nao| R04["REVERT: ArbitrationPeriodOver(endsAt) - vale o refund"]
+    end
+
+    C04 -->|Sim| C05{"outcome == DeliveryFulfilled?"}
+
+    subgraph Decisao_pela_entrega
+        C05 -->|Sim| C06{"payment.fulfilled?"}
+        C06 -->|Nao| R05["REVERT: PaymentNotFunded() (D92)"]
+        C06 -->|Sim| C09{"block.timestamp >= paymentFundedAt + settlementHold?"}
+        C09 -->|Nao| R07["REVERT: SettlementHoldActive(releaseAt) - a disputa nao encurta a carencia"]
+        C09 -->|Sim| C07{"delivery.kind == OnChain?"}
+        C07 -->|Sim| C08{"delivery.fulfilled?"}
+        C08 -->|Nao| R06["REVERT: DeliveryNotDeposited() - nao ha ativo para entregar"]
+        C08 -->|Sim| V01
+        C07 -->|Nao, off-chain| E01["WRITE: delivery.fulfilled → true pela decisao do arbitro"]
+        E01 --> V01["EMIT: DisputeResolved(escrowId, arbiter, DeliveryFulfilled)"]
+        V01 --> I03[["INTERNAL: _settle() - mesmo caminho do settle: Settled ou PaymentHeld"]]
+    end
+
+    subgraph Decisao_pelo_reembolso
+        C05 -->|Nao, Refund| V02["EMIT: DisputeResolved(escrowId, arbiter, Refund)"]
+        V02 --> I04[["INTERNAL: _refund(ArbiterDecision) - ver refund.mmd"]]
+    end
+
+    I03 --> Z1(["Sucesso: Settled ou PaymentHeld"])
+    I04 --> Z2(["Sucesso: Refunded"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+    R06 --> F
+    R07 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02,C03,C04,C05,C06,C07,C08,C09 check
+    class E01,I03,I04 effect
+    class I00,I01,I02 ext
+    class V01,V02,Z1,Z2 event
+    class R00,R01,R02,R03,R04,R05,R06,R07,F fail
+    class M01 mod

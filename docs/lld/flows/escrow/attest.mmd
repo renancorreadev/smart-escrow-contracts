@@ -1,0 +1,60 @@
+%% PROPOSED - Escrow.attest: plataforma atesta a contrapartida de entrega off-chain (D13, D40, D50).
+%% Fronteira de confianca: o contrato so valida formato e valor. A veracidade da evidencia e as aprovacoes humanas
+%% (maker-checker com passkey) foram conferidas pelo signer antes de assinar (D40).
+flowchart TD
+    A(["Escrow.attest(bytes32 evidenceCommitment, uint256 declaredAmount)"])
+    A --> I00[/"EXTERNAL view: IEscrowFactory(FACTORY).paused()"/]
+    I00 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+
+    subgraph Checks
+        C00 -->|Sim| I01[/"EXTERNAL view: ACCESS_MANAGER.hasRole(ATTESTOR, msg.sender)"/]
+        I01 --> C01{"isMember?"}
+        C01 -->|Nao| R01["REVERT: Unauthorized(msg.sender)"]
+        C01 -->|Sim| C02{"executionDelay == 0?"}
+        C02 -->|Nao| R02["REVERT: RoleHasExecutionDelay(ATTESTOR)"]
+        C02 -->|Sim| C03{"state == Active?"}
+        C03 -->|Nao| R03["REVERT: InvalidState(state)"]
+        C03 -->|Sim| C04{"block.timestamp < deadline?"}
+        C04 -->|Nao| R04["REVERT: DeadlinePassed(deadline)"]
+        C04 -->|Sim| C05{"delivery.kind == OffChain?"}
+        C05 -->|Nao| R05["REVERT: WrongCounterpartKind()"]
+        C05 -->|Sim| C06{"delivery.fulfilled == false?"}
+        C06 -->|Nao| R06["REVERT: AlreadyFulfilled()"]
+        C06 -->|Sim| C07{"evidenceCommitment != bytes32(0)?"}
+        C07 -->|Nao| R07["REVERT: EmptyCommitment()"]
+        C07 -->|Sim| C08{"declaredAmount == delivery.amountOrId?"}
+        C08 -->|Nao| R08["REVERT: AmountMismatch(declaredAmount, delivery.amountOrId)"]
+    end
+
+    subgraph Effects
+        C08 -->|Sim| E01["WRITE: delivery.evidenceCommitment 0 → evidenceCommitment"]
+        E01 --> E02["WRITE: delivery.fulfilled false → true"]
+    end
+
+    E02 --> V01["EMIT: CounterpartAttested(escrowId, evidenceCommitment, declaredAmount)"]
+    V01 --> C09{"payment.fulfilled == true?"}
+    C09 -->|Nao| Z1(["Sucesso: continua Active, aguardando o pagamento"])
+    C09 -->|Sim| E03["WRITE: state Active → Ready"]
+    E03 --> V02["EMIT: EscrowReady(escrowId)"]
+    V02 --> Z2(["Sucesso: Ready"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+    R06 --> F
+    R07 --> F
+    R08 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    class C00,C01,C02,C03,C04,C05,C06,C07,C08,C09 check
+    class E01,E02,E03 effect
+    class I00,I01 ext
+    class V01,V02,Z1,Z2 event
+    class R00,R01,R02,R03,R04,R05,R06,R07,R08,F fail

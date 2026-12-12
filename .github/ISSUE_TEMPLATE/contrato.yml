@@ -6,10 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Entregas planejadas nascem como arquivo em `.issues/smart-escrow-contracts/<marco>/` no repositório
-        [smart-escrow](https://github.com/renancorreadev/smart-escrow/tree/main/.issues), que é a fonte da verdade.
-        Uma issue aberta por aqui é importada para `inbox/` no próximo sync e, a partir daí, é editada no arquivo.
-        Título: `[ADR-NNNN] - <entrega>`, com o ADR principal; os demais vão no campo ADRs.
+        Esta issue é a fonte da verdade da entrega (D163). Título: `[ADR-NNNN] - <entrega>`, com o ADR principal;
+        os demais vão no campo ADRs e como labels `adr:NNNN`. Defina também o milestone e a label `marco:Mx`.
   - type: textarea
     id: objetivo
     attributes:
@@ -34,7 +32,7 @@ body:
     id: referencias
     attributes:
       label: Referências do LLD
-      placeholder: docs/architecture/solidity/flows/<contrato>/<fluxo>.md
+      placeholder: docs/lld/flows/<contrato>/<fluxo>.md
   - type: textarea
     id: testes
     attributes:

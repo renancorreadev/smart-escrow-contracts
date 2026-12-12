@@ -1,0 +1,72 @@
+%% PROPOSED - Deploy da topologia completa no laboratorio (Anvil). Enderecos previstos pelo nonce da conta de deploy (D93).
+%% Fora deste fluxo: Safe ja implantado no Anvil (pre-requisito), EntryPoint, smart accounts e EscrowPaymaster (OPEN-24).
+flowchart TD
+    A(["Deploy: script forge da topologia do Smart Escrow"])
+    A --> C00{"conta de deploy dedicada e nonce == nonceEsperado?"}
+    C00 -->|Nao| R00["REVERT: abortar - outra tx mudaria os enderecos previstos"]
+    C00 -->|Sim| S01["CALC: prever enderecos de n0 a n13 com computeCreateAddress(deployer, nonce)"]
+    S01 --> C01{"Safe implantado e com quorum 2 de 3?"}
+    C01 -->|Nao| R01["REVERT: abortar - pre-requisito ausente"]
+
+    subgraph Governanca
+        C01 -->|Sim| I01[/"EXTERNAL n0: new AccessManager(initialAdmin = bootstrap previsto em n13) - deployer nunca e admin (D96)"/]
+        I01 --> I02[/"EXTERNAL n1: new TimelockController(48 h, proposers = Safe, executors = Safe (D97), admin = 0)"/]
+    end
+
+    subgraph Implementacoes_e_proxies
+        I02 --> I03[/"EXTERNAL n2, n3: IdentityRegistry impl(FACTORY previsto) + ERC1967Proxy(initialize(accessManager))"/]
+        I03 --> I04[/"EXTERNAL n4, n5: ReceivableNFT impl(FACTORY, IDENTITY) + ERC1967Proxy(initialize(accessManager))"/]
+        I04 --> I05[/"EXTERNAL n6, n7: BrlToken impl(FACTORY) + ERC1967Proxy(initialize(accessManager)) - BRL, 6 casas"/]
+        I05 --> I06[/"EXTERNAL n8, n9: AuditAnchor impl + ERC1967Proxy(initialize(accessManager))"/]
+        I06 --> I07[/"EXTERNAL n10: Escrow impl(FACTORY, ACCESS_MANAGER, BRL, NFT, IDENTITY, TIMELOCK) - constructor chama _disableInitializers"/]
+        I07 --> I09[/"EXTERNAL n11, n12: EscrowFactory impl(NFT, IDENTITY, BRL, TIMELOCK) + ERC1967Proxy(initialize(accessManager, escrowImpl, feeBps = 100, settlementHold = 5 days))"/]
+        I09 --> I08[["INTERNAL no initialize: grupo 1 = new UpgradeableBeacon(escrowImpl, TIMELOCK); activeGroupId = 1 (D122); _pause() - nasce pausada (D118)"]]
+    end
+
+    I08 --> C02{"cada endereco criado == endereco previsto?"}
+    C02 -->|Nao| R02["REVERT: abortar - imutaveis apontariam para o contrato errado"]
+
+    subgraph Bootstrap_numa_unica_tx
+        C02 -->|Sim| I10[/"EXTERNAL n13: new DeploymentBootstrap(enderecos, papeis) - tudo no constructor"/]
+        I10 --> I11[["INTERNAL no constructor: setTargetFunctionRole - revokeVoucher: TERMS_APPROVER; pause: PAUSER; setKyc e revokeKyc: KYC_REGISTRAR; anchor: AUDIT_ANCHOR; unpause, setFeeBps, setDeliveryAssetAllowed, createGroup, setActiveGroup, setSettlementHold e upgradeToAndCall: ADMIN"]]
+        I11 --> I12[["INTERNAL no constructor: grantRole com atraso zero - papeis do signer (inclusive PAYMENT_REVERSER), ARBITER aos arbitros, PAUSER, GUARDIAN e ROLE_ADMIN_SAFE ao Safe; depois setRoleAdmin(papeis operacionais, ROLE_ADMIN_SAFE) e setGrantDelay(papeis operacionais, 48 h) (D101; vigencia sujeita ao minSetback, por isso a factory nasce pausada, D118); grantRole(ADMIN_ROLE, Timelock)"]]
+        I12 --> I13[["INTERNAL no constructor: renounceRole(ADMIN_ROLE, address(this))"]]
+        I13 -->|qualquer falha| R07["REVERT: constructor reverte - nenhum papel concedido, AccessManager sem admin utilizavel: refazer o deploy"]
+    end
+
+    subgraph Verificacoes_finais
+        I13 -->|ok| C03{"bootstrap e deployer sem nenhum papel; Timelock com ADMIN_ROLE?"}
+        C03 -->|Nao| R03["REVERT: abortar - poder administrativo no lugar errado"]
+        C03 -->|Sim| C04{"activeGroupId == 1, beaconOf(1).owner() == Timelock e implementation() == escrowImpl?"}
+        C04 -->|Nao| R04["REVERT: abortar - beacon com dono ou codigo errado"]
+        C04 -->|Sim| C05{"initialize em cada implementacao reverte com InvalidInitialization?"}
+        C05 -->|Nao| R05["REVERT: abortar - implementacao tomavel"]
+        C05 -->|Sim| C06{"feeBps == 100, MAX_FEE_BPS == 100, settlementHold == 5 days e paused() == true?"}
+        C06 -->|Nao| R06["REVERT: abortar - configuracao inicial errada"]
+    end
+
+    C06 -->|Sim| V01["EMIT: eventos herdados (RoleGranted, Upgraded, BeaconUpgraded, Initialized, Paused) e GroupCreated(1)"]
+    V01 --> S02["READ: gravar enderecos e chain id no registro do deploy (ChainRegistry, D93)"]
+    S02 --> Z(["Sucesso: topologia pronta e pausada; unpause so apos o script de verificacao pos-minSetback (D118)"])
+    R00 --> F(["Abortado: nada e transmitido alem do que ja foi minerado - rodar de novo numa rede limpa"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+    R06 --> F
+    R07 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02,C03,C04,C05,C06 check
+    class S01,S02 read
+    class I11,I12,I13 effect
+    class I01,I02,I03,I04,I05,I06,I07,I08,I09,I10 ext
+    class V01,Z event
+    class R00,R01,R02,R03,R04,R05,R06,R07,F fail

@@ -1,0 +1,39 @@
+%% PROPOSED - EscrowFactory.unpause: so pelo Timelock, depois de 48 h publicas (D41). Acumula o tempo pausado (D94).
+flowchart TD
+    A0(["Safe 2 de 3 agenda no Timelock: unpause()"]) --> A1["Timelock: operacao pendente por 48 h, visivel on-chain"]
+    A1 --> A2["Safe executa a operacao madura (D97)"]
+    A2 --> A(["EscrowFactory.unpause() - chamado pelo Timelock"])
+    A --> M01["MODIFIER: restricted (AccessManaged)"]
+    M01 --> I01[/"EXTERNAL view: ACCESS_MANAGER.canCall(msg.sender, address(this), unpause.selector)"/]
+    I01 --> C01{"immediate == true? (Timelock com ADMIN_ROLE)"}
+    C01 -->|Nao| R01["REVERT: AccessManagedUnauthorized(msg.sender)"]
+    C01 -->|Sim| M02["MODIFIER: whenPaused"]
+    M02 --> C02{"paused() == true?"}
+    C02 -->|Nao| R02["REVERT: ExpectedPause()"]
+
+    subgraph Effects
+        C02 -->|Sim| S01["CALC: elapsed = block.timestamp - pausedAt"]
+        S01 --> E01["WRITE: accumulatedPause → accumulatedPause + elapsed (D94)"]
+        E01 --> E02["WRITE: pausedAt → 0"]
+        E02 --> E03["WRITE: paused true → false"]
+    end
+
+    E03 --> V01["EMIT: Unpaused(msg.sender)"]
+    V01 --> Z(["Sucesso: operacao normal; prazos de arbitragem voltam a correr"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02 check
+    class S01,A1,A2 read
+    class E01,E02,E03 effect
+    class I01 ext
+    class V01,Z event
+    class R01,R02,F fail
+    class M01,M02 mod

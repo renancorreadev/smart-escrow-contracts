@@ -1,0 +1,41 @@
+%% PROPOSED - AuditAnchor.anchor: ancora a raiz Merkle de um lote da auditoria, em sequencia continua (D28, D73).
+flowchart TD
+    A(["AuditAnchor.anchor(bytes32 merkleRoot, uint64 fromSeq, uint64 toSeq)"])
+    A --> M01["MODIFIER: restricted - AUDIT_ANCHOR, atraso zero; SEM checagem de pausa (D91)"]
+    M01 --> C01{"AccessManager.canCall imediato?"}
+    C01 -->|Nao| R01["REVERT: AccessManagedUnauthorized(msg.sender)"]
+
+    subgraph Checks
+        C01 -->|Sim| C02{"merkleRoot != bytes32(0)?"}
+        C02 -->|Nao| R02["REVERT: EmptyRoot()"]
+        C02 -->|Sim| S01["READ: expected = lastToSeq + 1 (primeiro lote: fromSeq == 1)"]
+        S01 --> C03{"fromSeq == expected?"}
+        C03 -->|Nao| R03["REVERT: NonSequentialAnchor(expected, fromSeq) - buraco ou repeticao"]
+        C03 -->|Sim| C04{"toSeq >= fromSeq?"}
+        C04 -->|Nao| R04["REVERT: InvalidRange(fromSeq, toSeq)"]
+    end
+
+    subgraph Effects
+        C04 -->|Sim| E01["WRITE: rootOf[toSeq] 0 → merkleRoot"]
+        E01 --> E02["WRITE: lastToSeq → toSeq"]
+    end
+
+    E02 --> V01["EMIT: Anchored(fromSeq, toSeq, merkleRoot)"]
+    V01 --> Z(["Sucesso: o AuditVerifier compara a cadeia off-chain com esta raiz"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+    R04 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02,C03,C04 check
+    class S01 read
+    class E01,E02 effect
+    class V01,Z event
+    class R01,R02,R03,R04,F fail
+    class M01 mod

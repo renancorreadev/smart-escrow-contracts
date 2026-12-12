@@ -1,0 +1,69 @@
+%% PROPOSED - Escrow.fundPayment: emissao do BRL depois do Pix confirmado e conciliado (D75, D78, D81, D86).
+%% Fronteira de confianca: o contrato NAO sabe se houve Pix. Quem garante e o signer, que conferiu a prova assinada pela conciliacao (D86).
+flowchart TD
+    A(["Escrow.fundPayment(bytes32 pixRefCommitment)"])
+    A --> M01["MODIFIER: nonReentrant"]
+    M01 --> I00[/"EXTERNAL view: IEscrowFactory(FACTORY).paused()"/]
+    I00 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+
+    subgraph Checks
+        C00 -->|Sim| I01[/"EXTERNAL view: ACCESS_MANAGER.hasRole(BRL_MINTER, msg.sender)"/]
+        I01 --> C01{"isMember?"}
+        C01 -->|Nao| R01["REVERT: Unauthorized(msg.sender)"]
+        C01 -->|Sim| C02{"executionDelay == 0?"}
+        C02 -->|Nao| R02["REVERT: RoleHasExecutionDelay(BRL_MINTER)"]
+        C02 -->|Sim| C03{"state == Active?"}
+        C03 -->|Nao| R03["REVERT: InvalidState(state)"]
+        C03 -->|Sim| C04{"block.timestamp < deadline?"}
+        C04 -->|Nao| R04["REVERT: DeadlinePassed(deadline)"]
+        C04 -->|Sim| C05{"payment.fulfilled == false?"}
+        C05 -->|Nao| R05["REVERT: AlreadyFulfilled()"]
+        C05 -->|Sim| C06{"pixRefCommitment != bytes32(0)?"}
+        C06 -->|Nao| R06["REVERT: EmptyCommitment()"]
+    end
+
+    subgraph Effects
+        C06 -->|Sim| E01["WRITE: payment.fulfilled false → true; paymentFundedAt 0 → block.timestamp - inicio da carencia (D133)"]
+        E01 --> S01["READ: amount = payment.amountOrId - valor exato da contrapartida (D78)"]
+        S01 --> S02["READ: balanceBefore = BRL_TOKEN.balanceOf(address(this))"]
+    end
+
+    subgraph Interactions
+        S02 --> I02[/"EXTERNAL: BRL_TOKEN.mint(amount) - BrlToken confere factory.isEscrow(msg.sender) e emite para o proprio escrow"/]
+        I02 -->|falha| R07["REVERT: NotEscrow(msg.sender) ou erro do token - propagado"]
+        I02 -->|ok| S03["READ: received = BRL_TOKEN.balanceOf(address(this)) - balanceBefore"]
+        S03 --> C07{"received == amount?"}
+        C07 -->|Nao| R08["REVERT: BalanceMismatch(received, amount)"]
+    end
+
+    C07 -->|Sim| V01["EMIT: PaymentFunded(escrowId, amount, pixRefCommitment)"]
+    V01 --> C08{"delivery.fulfilled == true?"}
+    C08 -->|Nao| Z1(["Sucesso: continua Active, aguardando a entrega"])
+    C08 -->|Sim| E02["WRITE: state Active → Ready"]
+    E02 --> V02["EMIT: EscrowReady(escrowId)"]
+    V02 --> Z2(["Sucesso: Ready"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+    R06 --> F
+    R07 --> F
+    R08 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02,C03,C04,C05,C06,C07,C08 check
+    class S01,S02,S03 read
+    class E01,E02 effect
+    class I00,I01,I02 ext
+    class V01,V02,Z1,Z2 event
+    class R00,R01,R02,R03,R04,R05,R06,R07,R08,F fail
+    class M01 mod

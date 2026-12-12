@@ -1,0 +1,32 @@
+%% PROPOSED - EscrowFactory.revokeVoucher: invalida voucher de negociacao cancelada off-chain (D66). Liberada na pausa (D91).
+flowchart TD
+    A(["EscrowFactory.revokeVoucher(bytes32 escrowId)"])
+    A --> M01["MODIFIER: restricted (AccessManaged)"]
+    M01 --> I01[/"EXTERNAL view: ACCESS_MANAGER.canCall(msg.sender, address(this), revokeVoucher.selector)"/]
+    I01 --> C01{"immediate == true? (signer com TERMS_APPROVER, atraso zero)"}
+    C01 -->|Nao| R01["REVERT: AccessManagedUnauthorized(msg.sender)"]
+    C01 -->|Sim| S01["READ: status = voucherStatus[escrowId]"]
+    S01 --> C02{"status == Unused?"}
+    C02 -->|Used| R02["REVERT: VoucherAlreadyUsed(escrowId) - a negociacao ja foi criada on-chain"]
+    C02 -->|Revoked| R03["REVERT: VoucherIsRevoked(escrowId)"]
+    C02 -->|Sim| E01["WRITE: voucherStatus[escrowId] Unused → Revoked"]
+    E01 --> V01["EMIT: VoucherRevoked(escrowId)"]
+    V01 --> Z(["Sucesso: qualquer createEscrow com este escrowId passa a reverter"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02 check
+    class S01 read
+    class E01 effect
+    class I01 ext
+    class V01,Z event
+    class R01,R02,R03,F fail
+    class M01 mod

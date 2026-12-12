@@ -3,6 +3,6 @@ contact_links:
   - name: Vulnerabilidade em código implantado
     url: https://github.com/renancorreadev/smart-escrow-contracts/security/advisories/new
     about: Relato privado. Não abra issue pública para falha explorável.
-  - name: Entregas planejadas (.issues)
-    url: https://github.com/renancorreadev/smart-escrow/blob/main/.issues/INDEX.md
-    about: As entregas nascem como arquivo em .issues/ no smart-escrow; aqui está o índice com o progresso.
+  - name: Board das entregas
+    url: https://github.com/users/renancorreadev/projects/6
+    about: Andamento das entregas por status e por marco.

@@ -1,0 +1,21 @@
+%% PROPOSED - EscrowFactory.setSettlementHold: carencia das proximas negociacoes (D133). As abertas nao mudam (snapshot).
+flowchart TD
+    A(["EscrowFactory.setSettlementHold(uint32 newHold)"])
+    A --> M01["MODIFIER: restricted - so o Timelock (48 h)"]
+    M01 --> C01{"MIN_SETTLEMENT_HOLD <= newHold <= MAX_SETTLEMENT_HOLD?"}
+    C01 -->|Nao| R01["REVERT: InvalidSettlementHold(newHold)"]
+    C01 -->|Sim| E01["WRITE: settlementHold old → newHold"]
+    E01 --> V01["EMIT: SettlementHoldUpdated(old, newHold)"]
+    V01 --> Z(["Sucesso: vale para negociacoes criadas daqui em diante"])
+    R01 --> F(["Revert: nada persiste"])
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01 check
+    class E01 effect
+    class V01,Z event
+    class R01,F fail
+    class M01 mod

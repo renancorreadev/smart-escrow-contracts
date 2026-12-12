@@ -1,0 +1,53 @@
+%% PROPOSED - Escrow.refund: reembolso por prazo vencido. Unica funcao de valor liberada durante a pausa (D55, D91).
+%% O mesmo subfluxo _refund e usado por resolveDispute(Refund).
+flowchart TD
+    A(["Escrow.refund()"])
+    A --> M01["MODIFIER: nonReentrant - SEM checagem de pausa (D55)"]
+
+    subgraph Checks
+        M01 --> C01{"state == Active?"}
+        C01 -->|Sim| C02{"block.timestamp >= deadline?"}
+        C02 -->|Nao| R01["REVERT: DeadlineNotReached(deadline)"]
+        C02 -->|Sim| S01["READ: reason = DeadlinePassed"]
+        C01 -->|Nao| C03{"state == Disputed?"}
+        C03 -->|Nao| R02["REVERT: InvalidState(state) - Ready, PaymentHeld e terminais nao reembolsam"]
+        C03 -->|Sim| I00[/"EXTERNAL view: endsAt = arbitrationEndsAt() - le factory.totalPausedDuration() (D94)"/]
+        I00 --> C04{"block.timestamp >= endsAt?"}
+        C04 -->|Nao| R03["REVERT: ArbitrationPeriodActive(endsAt)"]
+        C04 -->|Sim| S02["READ: reason = ArbitrationExpired"]
+    end
+
+    S01 --> I01[["INTERNAL: _refund(reason)"]]
+    S02 --> I01
+
+    subgraph Subfluxo_refund
+        I01 --> E01["WRITE: state → Refunded (CEI)"]
+        E01 --> C05{"payment.fulfilled?"}
+        C05 -->|Sim| I02[/"EXTERNAL: BRL_TOKEN.burn(payment.amountOrId)"/]
+        C05 -->|Nao| C06
+        I02 --> C06{"delivery.kind == OnChain e delivery.fulfilled?"}
+        C06 -->|Sim| E02["WRITE: deliveryReturnPending false → true - pull: o vendedor retira depois (D99)"]
+        C06 -->|Nao| I05
+        E02 --> I05[/"EXTERNAL: RECEIVABLE_NFT.burn() - recebivel extinto sem pagamento (D60)"/]
+    end
+
+    I05 --> V01["EMIT: Refunded(escrowId, buyer, payment.fulfilled ? amount : 0, reason)"]
+    V01 --> Z(["Sucesso: Refunded - banco devolve o Pix ao comprador se havia BRL"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02,C03,C04,C05,C06 check
+    class S01,S02 read
+    class E01,E02,I01 effect
+    class I00,I02,I05 ext
+    class V01,Z event
+    class R01,R02,R03,F fail
+    class M01 mod

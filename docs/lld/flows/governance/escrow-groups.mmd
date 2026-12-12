@@ -1,0 +1,40 @@
+%% PROPOSED - EscrowFactory.createGroup e setActiveGroup: um UpgradeableBeacon por grupo de negociacoes (D122).
+flowchart TD
+    A1(["EscrowFactory.createGroup(address implementation) returns (uint32 groupId)"])
+    A1 --> M01["MODIFIER: restricted - so o Timelock (48 h)"]
+    M01 --> C01{"implementation.code.length > 0?"}
+    C01 -->|Nao| R01["REVERT: InvalidImplementation(implementation)"]
+    C01 -->|Sim| I01[/"EXTERNAL view: Escrow(implementation).FACTORY()"/]
+    I01 --> C02{"FACTORY() == address(this)?"}
+    C02 -->|Nao| R01
+    C02 -->|Sim| I02[/"EXTERNAL: beacon = new UpgradeableBeacon(implementation, TIMELOCK) - dono imutavel (PROP-36)"/]
+    I02 --> E01["WRITE: groupCount += 1; beaconOf[groupCount] = beacon"]
+    E01 --> V01["EMIT: GroupCreated(groupId, beacon, implementation)"]
+    V01 --> Z1(["Sucesso: grupo criado, ainda nao ativo"])
+
+    A2(["EscrowFactory.setActiveGroup(uint32 groupId)"])
+    A2 --> M02["MODIFIER: restricted - so o Timelock (48 h)"]
+    M02 --> C03{"beaconOf[groupId] != 0?"}
+    C03 -->|Nao| R02["REVERT: UnknownGroup(groupId)"]
+    C03 -->|Sim| C04{"groupId != activeGroupId?"}
+    C04 -->|Nao| R03["REVERT: GroupAlreadyActive(groupId)"]
+    C04 -->|Sim| E02["WRITE: activeGroupId old → groupId"]
+    E02 --> V02["EMIT: ActiveGroupChanged(old, groupId)"]
+    V02 --> Z2(["Sucesso: negociacoes novas nascem no grupo; as antigas nao mudam"])
+
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02,C03,C04 check
+    class E01,E02 effect
+    class I01,I02 ext
+    class V01,V02,Z1,Z2 event
+    class R01,R02,R03,F fail
+    class M01,M02 mod

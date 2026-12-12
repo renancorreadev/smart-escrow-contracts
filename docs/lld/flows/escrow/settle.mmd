@@ -1,0 +1,76 @@
+%% PROPOSED - Escrow.settle: liquidacao DvP. O BRL e queimado e o banco faz o Pix ao detentor do NFT (D77).
+%% Fronteira de confianca: o contrato registra o desfecho; o pagamento em reais e off-chain, disparado pelo evento (I-O14).
+flowchart TD
+    A(["Escrow.settle()"])
+    A --> M01["MODIFIER: nonReentrant"]
+    M01 --> I00[/"EXTERNAL view: IEscrowFactory(FACTORY).paused()"/]
+    I00 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+
+    subgraph Checks
+        C00 -->|Sim| C01{"state == Ready?"}
+        C01 -->|Nao| R01["REVERT: InvalidState(state)"]
+        C01 -->|Sim| S00["CALC: releaseAt = paymentFundedAt + settlementHold (D133)"]
+        S00 --> C07{"block.timestamp >= releaseAt?"}
+        C07 -->|Nao| R05["REVERT: SettlementHoldActive(releaseAt)"]
+        C07 -->|Sim| I01[/"EXTERNAL view: holder = RECEIVABLE_NFT.ownerOf(uint256(escrowId))"/]
+        I01 --> C02{"msg.sender == buyer ou seller ou holder?"}
+        C02 -->|Sim| S01
+        C02 -->|Nao| I02[/"EXTERNAL view: ACCESS_MANAGER.hasRole(SETTLER, msg.sender)"/]
+        I02 --> C03{"isMember e executionDelay == 0?"}
+        C03 -->|Nao| R02["REVERT: Unauthorized(msg.sender)"]
+    end
+
+    subgraph Calculos
+        C03 -->|Sim| S01["READ: amount = payment.amountOrId (BRL, 6 casas)"]
+        S01 --> S02["CALC: fee = (amount * feeBps / BPS_DENOMINATOR) / CENT * CENT - arredonda para baixo ao centavo (D90)"]
+        S02 --> S03["CALC: net = amount - fee"]
+        S03 --> I03[/"EXTERNAL view: holderOk = IDENTITY_REGISTRY.isVerified(holder)"/]
+    end
+
+    subgraph Effects
+        I03 --> C04{"holderOk?"}
+        C04 -->|Sim| E01["WRITE: state Ready → Settled"]
+        C04 -->|Nao| E02["WRITE: state Ready → PaymentHeld; heldNetAmount 0 → net (D44)"]
+    end
+
+    subgraph Interactions
+        E01 --> C05{"delivery.kind == OnChain?"}
+        E02 --> C05
+        C05 -->|Sim, ERC20| I04[/"EXTERNAL: SafeERC20.safeTransfer(delivery.asset, buyer, delivery.amountOrId)"/]
+        C05 -->|Sim, ERC721| I05[/"EXTERNAL: IERC721(delivery.asset).transferFrom(address(this), buyer, tokenId) - sem callback (D92)"/]
+        C05 -->|Nao, off-chain| C06
+        I04 -->|falha| R03["REVERT: SafeERC20FailedOperation(asset) ou erro do token"]
+        I05 -->|falha| R04["REVERT: erro do ERC-721 - propagado"]
+        I04 -->|ok| C06{"holderOk?"}
+        I05 -->|ok| C06
+        C06 -->|Sim| I06[/"EXTERNAL: BRL_TOKEN.burn(amount) - liquido + taxa"/]
+        I06 --> I07[/"EXTERNAL: RECEIVABLE_NFT.burn()"/]
+        I07 --> V01["EMIT: Settled(escrowId, holder, net, fee)"]
+        C06 -->|Nao| I08[/"EXTERNAL: BRL_TOKEN.burn(fee) - liquido fica retido; NFT continua com o detentor"/]
+        I08 --> V02["EMIT: PaymentHeld(escrowId, holder, net, fee)"]
+    end
+
+    V01 --> Z1(["Sucesso: Settled - banco faz Pix de net ao holder"])
+    V02 --> Z2(["Sucesso: PaymentHeld - aguarda KYC do holder"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02,C03,C04,C05,C06,C07 check
+    class S00,S01,S02,S03 read
+    class E01,E02 effect
+    class I00,I01,I02,I03,I04,I05,I06,I07,I08 ext
+    class V01,V02,Z1,Z2 event
+    class R00,R01,R02,R03,R04,R05,F fail
+    class M01 mod

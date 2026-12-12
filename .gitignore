@@ -10,3 +10,6 @@ broadcast/*/1337/
 !.env.example
 
 .DS_Store
+
+# Report written by the diagram validator on every run (CI job "documentacao")
+docs/validation/
