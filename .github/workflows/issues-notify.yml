@@ -1,0 +1,33 @@
+# Notifies the smart-escrow meta-repo that an issue or a pull request of this repository changed, so its
+# issues-sync workflow updates .issues/ right away instead of waiting for the 6-hour schedule (D161).
+#
+# It sends a repository_dispatch event ("issues-sync") and nothing else: no checkout, no code from the pull request
+# runs here. Pull requests from forks do not receive secrets, so the step is skipped for them.
+#
+# Requires the ISSUES_SYNC_TOKEN secret (the same fine-grained token used by smart-escrow, which already has
+# Contents: write there). Without it, the job is skipped with a note in the summary.
+name: issues-notify
+
+on:
+  issues:
+    types: [opened, closed, reopened]
+  pull_request:
+    types: [opened, reopened, closed]
+
+permissions: {}
+
+jobs:
+  notify:
+    name: issues-notify
+    runs-on: ubuntu-24.04
+    steps:
+      - name: notify smart-escrow
+        env:
+          GH_TOKEN: ${{ secrets.ISSUES_SYNC_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "### ⏭️ issues-notify skipped: ISSUES_SYNC_TOKEN secret is missing" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api --method POST repos/renancorreadev/smart-escrow/dispatches -f event_type=issues-sync
+          echo "### 🔔 issues-sync requested in smart-escrow" >> "$GITHUB_STEP_SUMMARY"
