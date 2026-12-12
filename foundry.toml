@@ -1,0 +1,63 @@
+# Foundry do Smart Escrow. Versoes e motivos em docs/engineering/setup-report.md (D138, D139).
+[profile.default]
+src = "contracts/src"
+test = "contracts/test"
+script = "contracts/script"
+out = "out"
+cache_path = "cache"
+libs = ["lib"]
+solc_version = "0.8.39"
+# Rede do laboratorio (Besu recriado e Anvil) em Osaka: PUSH0, MCOPY e precompile P-256 conferidos por
+# besu/check-evm.sh. Mudar aqui exige recriar a rede com o mesmo hard fork.
+evm_version = "osaka"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+bytecode_hash = "none"
+cbor_metadata = true
+fs_permissions = [{ access = "read", path = "./out" }]
+
+# solc 0.8.39 tem um bug conhecido de severidade baixa no otimizador Yul (UnusedStoreEliminatorStaleOverlap,
+# corrigido no 0.9.1). Ate la, o otimizador Yul fica desligado (pipeline legado, sem via-IR).
+[profile.default.optimizer_details]
+yul = false
+
+[profile.default.fuzz]
+runs = 256
+seed = "0x1"
+
+[profile.default.invariant]
+runs = 64
+depth = 32
+fail_on_revert = false
+
+[profile.ci.fuzz]
+runs = 1000
+
+[profile.ci.invariant]
+runs = 256
+depth = 64
+
+[profile.deep.fuzz]
+runs = 20000
+
+[profile.deep.invariant]
+runs = 1000
+depth = 128
+
+[fmt]
+line_length = 120
+tab_width = 4
+bracket_spacing = false
+int_types = "long"
+quote_style = "double"
+number_underscore = "thousands"
+sort_imports = true
+
+[lint]
+severity = ["high", "med", "low"]
+
+# So redes de laboratorio. Nenhuma rede real aqui.
+[rpc_endpoints]
+anvil = "http://anvil:8545"
+besu = "http://node-1:8545"
