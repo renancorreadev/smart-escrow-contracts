@@ -1,0 +1,108 @@
+%% PROPOSED - EscrowFactory.createEscrow. Nomes de erros, eventos e campos: catalogos/ (PROPOSED).
+flowchart TD
+    A(["EscrowFactory.createEscrow(Voucher calldata v, bytes calldata approverSig, bytes calldata sellerSig) returns (address escrow)"])
+    A --> M01["MODIFIER: whenNotPaused"]
+    M01 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+    C00 -->|Sim| M02["MODIFIER: nonReentrant"]
+
+    subgraph Checks_do_voucher
+        M02 --> C01{"msg.sender == v.buyer?"}
+        C01 -->|Nao| R01["REVERT: NotBuyer(msg.sender)"]
+        C01 -->|Sim| C02{"block.timestamp < v.voucherDeadline?"}
+        C02 -->|Nao| R02["REVERT: VoucherExpired(v.voucherDeadline)"]
+        C02 -->|Sim| S01["READ: status = voucherStatus[v.escrowId]"]
+        S01 --> C03{"status == Unused?"}
+        C03 -->|Used| R03["REVERT: VoucherAlreadyUsed(v.escrowId)"]
+        C03 -->|Revoked| R04["REVERT: VoucherIsRevoked(v.escrowId)"]
+    end
+
+    subgraph Checks_de_conteudo
+        C03 -->|Sim| C04{"buyer, seller, arbiter != 0; buyer != seller; arbiter != buyer e != seller?"}
+        C04 -->|Nao| R05["REVERT: InvalidParties()"]
+        C04 -->|Sim| C05{"v.paymentAmount > 0 e v.paymentAmount % CENT == 0?"}
+        C05 -->|Nao| R06["REVERT: InvalidAmount(v.paymentAmount)"]
+        C05 -->|Sim| C06{"v.deadline > v.voucherDeadline?"}
+        C06 -->|Nao| R07["REVERT: InvalidDeadline(v.deadline)"]
+        C06 -->|Sim| C16{"v.groupId == activeGroupId? (D122)"}
+        C16 -->|Nao| R18["REVERT: GroupNotActive(v.groupId, activeGroupId) - reemitir o voucher (D61)"]
+        C16 -->|Sim| C07{"v.deliveryKind == OnChain?"}
+        C07 -->|Sim| C08{"deliveryAssets[v.deliveryAsset] == v.deliveryStandard e standard in ERC20, ERC721?"}
+        C08 -->|Nao| R08["REVERT: DeliveryAssetNotAllowed(v.deliveryAsset)"]
+        C08 -->|Sim| C09{"standard == ERC721 ou v.deliveryAmountOrId > 0?"}
+        C09 -->|Nao| R09["REVERT: InvalidAmount(v.deliveryAmountOrId)"]
+        C07 -->|Nao| C10{"standard == None, asset == 0, valor > 0 e % CENT == 0?"}
+        C10 -->|Nao| R10["REVERT: InvalidAmount(v.deliveryAmountOrId)"]
+    end
+
+    subgraph Checks_de_assinatura
+        C09 -->|Sim| S02["CALC: digest = _hashTypedDataV4(hashStruct(v)) - dominio com chainId e address(this)"]
+        C10 -->|Sim| S02
+        S02 --> S03["CALC: (signer, err) = ECDSA.tryRecover(digest, approverSig) - rejeita s alto"]
+        S03 --> I01[/"EXTERNAL view: accessManager.hasRole(TERMS_APPROVER, signer)"/]
+        I01 --> C11{"err == NoError e isMember e executionDelay == 0?"}
+        C11 -->|Nao| R11["REVERT: InvalidApproverSignature()"]
+        C11 -->|Sim| S04["CALC: sellerDigest = _hashTypedDataV4(SellerAcceptance(v.escrowId, v.termsCommitment))"]
+        S04 --> I02[/"EXTERNAL staticcall: SignatureChecker.isValidSignatureNow(v.seller, sellerDigest, sellerSig) - ERC-1271 na smart account"/]
+        I02 --> C12{"assinatura do vendedor valida?"}
+        C12 -->|Nao| R12["REVERT: InvalidSellerSignature()"]
+        C12 -->|Sim| I03[/"EXTERNAL view: accessManager.hasRole(ARBITER, v.arbiter)"/]
+        I03 --> C13{"isMember e executionDelay == 0?"}
+        C13 -->|Nao| R13["REVERT: ArbiterNotAuthorized(v.arbiter)"]
+        C13 -->|Sim| I04[/"EXTERNAL view: identityRegistry.isVerified(v.buyer) e isVerified(v.seller)"/]
+        I04 --> C14{"comprador e vendedor com KYC valido?"}
+        C14 -->|Nao| R14["REVERT: PartyNotVerified(party)"]
+    end
+
+    subgraph Effects
+        C14 -->|Sim| E01["WRITE: voucherStatus[v.escrowId] Unused → Used"]
+        E01 --> S05["READ: feeSnapshot = feeBps (D64); holdSnapshot = settlementHold (D133)"]
+        S05 --> S06["READ: groupBeacon = beaconOf[v.groupId]"]
+    end
+
+    subgraph Interactions
+        S06 --> I05[/"EXTERNAL: escrow = new BeaconProxy{salt: v.escrowId}(groupBeacon, '')"/]
+        I05 -->|falha| R15["REVERT: erro do CREATE2 - endereco ja ocupado"]
+        I05 -->|ok| C15{"escrow == predictEscrowAddress(v.escrowId, v.groupId)?"}
+        C15 -->|Nao| R16["REVERT: Panic - assert de endereco (nao deve acontecer)"]
+        C15 -->|Sim| E02["WRITE: groupOf[escrow] 0 → v.groupId - antes do initialize, porque o NFT confere isEscrow"]
+        E02 --> I06[["INTERNAL/EXTERNAL: Escrow(escrow).initialize(v, feeSnapshot, holdSnapshot) - ver flows/escrow/initialize"]]
+        I06 -->|falha| R17["REVERT: erro propagado do initialize ou do mint do NFT"]
+    end
+
+    I06 -->|ok| V01["EMIT: EscrowCreated(v.escrowId, escrow, v.buyer, v.seller, v.arbiter, v.termsCommitment, feeSnapshot, v.deadline, v.groupId, holdSnapshot)"]
+    V01 --> Z(["Sucesso: retorna escrow"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+    R06 --> F
+    R07 --> F
+    R08 --> F
+    R09 --> F
+    R10 --> F
+    R11 --> F
+    R12 --> F
+    R13 --> F
+    R14 --> F
+    R15 --> F
+    R16 --> F
+    R17 --> F
+    R18 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02,C03,C04,C05,C06,C07,C08,C09,C10,C11,C12,C13,C14,C15,C16 check
+    class S01,S02,S03,S04,S05,S06 read
+    class E01,E02 effect
+    class I01,I02,I03,I04,I05,I06 ext
+    class V01,Z event
+    class R00,R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12,R13,R14,R15,R16,R17,R18,F fail
+    class M01,M02 mod

@@ -1,0 +1,72 @@
+%% PROPOSED - Upgrade de contratos: Beacon de um grupo (as negociacoes daquele grupo, D122) e UUPS (factory, NFT, BRL, registry, anchor).
+%% Processo: Safe 2 de 3 agenda no Timelock, 48 h publicas, Safe executa (D8, D41, D97). Sem upgrade rapido: em incidente, pausa.
+flowchart TD
+    A(["Upgrade de contrato"])
+
+    subgraph Preparacao_off_chain
+        A --> C01{"nova implementacao aprovada por duas pessoas e CODEOWNERS (D45)?"}
+        C01 -->|Nao| R01["PARAR: sem revisao, sem proposta"]
+        C01 -->|Sim| C02{"checagem de storage layout passa (ERC-7201, so acrescimo no fim)?"}
+        C02 -->|Nao| R02["PARAR: layout incompativel corromperia o estado"]
+        C02 -->|Sim| C03{"testes, invariantes e revisao de seguranca passam na nova versao?"}
+        C03 -->|Nao| R03["PARAR: corrigir antes de propor"]
+        C03 -->|Sim| I01[/"EXTERNAL: implantar a nova implementacao (constructor chama _disableInitializers)"/]
+    end
+
+    subgraph Governanca
+        I01 --> I02[/"EXTERNAL: Safe 2 de 3 chama TimelockController.schedule(alvo, calldata, delay = 48 h)"/]
+        I02 --> V01["EMIT: CallScheduled - o monitor alerta o SOC (T30)"]
+        V01 --> C04{"Safe cancela durante as 48 h (proposta indevida ou erro)?"}
+        C04 -->|Sim| I03[/"EXTERNAL: TimelockController.cancel(id)"/]
+        I03 --> Z0(["Cancelado: nada muda"])
+        C04 -->|Nao| C05{"block.timestamp >= momento agendado?"}
+        C05 -->|Nao| R04["REVERT: TimelockUnexpectedOperationState - ainda nao maduro"]
+        C05 -->|Sim| I04[/"EXTERNAL: Safe chama TimelockController.execute(...) (D97)"/]
+    end
+
+    I04 --> C06{"alvo e o UpgradeableBeacon?"}
+
+    subgraph Beacon_do_Escrow
+        C06 -->|Sim| I05[/"EXTERNAL: UpgradeableBeacon.upgradeTo(novaImpl) - msg.sender = Timelock"/]
+        I05 --> C07{"msg.sender == owner (Timelock)?"}
+        C07 -->|Nao| R05["REVERT: OwnableUnauthorizedAccount(msg.sender)"]
+        C07 -->|Sim| C08{"novaImpl.code.length > 0?"}
+        C08 -->|Nao| R06["REVERT: BeaconInvalidImplementation(novaImpl)"]
+        C08 -->|Sim| E01["WRITE: beaconOf(groupId).implementation → novaImpl - vale para as negociacoes DO GRUPO, abertas inclusive (D122)"]
+        E01 --> V02["EMIT: Upgraded(novaImpl)"]
+    end
+
+    subgraph UUPS
+        C06 -->|Nao, proxy UUPS| I06[/"EXTERNAL: proxy.upgradeToAndCall(novaImpl, dados) - msg.sender = Timelock"/]
+        I06 --> I07[["INTERNAL: _authorizeUpgrade - restricted: ACCESS_MANAGER.canCall(Timelock, ...)"]]
+        I07 --> C09{"Timelock com ADMIN_ROLE?"}
+        C09 -->|Nao| R07["REVERT: AccessManagedUnauthorized(msg.sender)"]
+        C09 -->|Sim| C10{"novaImpl.proxiableUUID() == slot ERC-1967?"}
+        C10 -->|Nao| R08["REVERT: ERC1967InvalidImplementation ou UUPSUnsupportedProxiableUUID"]
+        C10 -->|Sim| E02["WRITE: slot de implementacao ERC-1967 → novaImpl"]
+        E02 --> C11{"dados nao vazios (reinitializer)?"}
+        C11 -->|Sim| I08[["INTERNAL: delegatecall(novaImpl, dados) - reinitializer(versao + 1)"]]
+        I08 -->|falha| R09["REVERT: erro do reinitializer - upgrade desfeito"]
+        I08 -->|ok| V03["EMIT: Upgraded(novaImpl)"]
+        C11 -->|Nao| V03
+    end
+
+    V02 --> Z1(["Sucesso: monitor confere a implementacao nova e roda os testes de fumaca"])
+    V03 --> Z1
+    R04 --> F(["Revert: nada persiste"])
+    R05 --> F
+    R06 --> F
+    R07 --> F
+    R08 --> F
+    R09 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    class C01,C02,C03,C04,C05,C06,C07,C08,C09,C10,C11 check
+    class E01,E02,I07,I08 effect
+    class I01,I02,I03,I04,I05,I06 ext
+    class V01,V02,V03,Z0,Z1 event
+    class R01,R02,R03,R04,R05,R06,R07,R08,R09,F fail

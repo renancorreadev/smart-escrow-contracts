@@ -1,0 +1,48 @@
+%% PROPOSED - BrlToken: mint, burn e a trava de circulacao (D75, D76, D82). Tudo passa por _update.
+flowchart TD
+    A1(["BrlToken.mint(uint256 amount)"])
+    A2(["BrlToken.burn(uint256 amount)"])
+    A3(["BrlToken.transfer / transferFrom"])
+    A4(["BrlToken.approve"])
+
+    A1 --> I01[/"EXTERNAL view: FACTORY.isEscrow(msg.sender)"/]
+    A2 --> I01
+    I01 --> C01{"msg.sender e escrow registrado?"}
+    C01 -->|Nao| R01["REVERT: NotEscrow(msg.sender)"]
+    C01 -->|Sim, mint| C02{"amount > 0?"}
+    C02 -->|Nao| R02["REVERT: InvalidAmount(0)"]
+    C02 -->|Sim| I02[["INTERNAL: _mint(msg.sender, amount) - emite so para o proprio escrow"]]
+    C01 -->|Sim, burn| I03[["INTERNAL: _burn(msg.sender, amount) - queima so do proprio saldo"]]
+
+    A4 --> R04["REVERT: TransferDisabled() - sem aprovacoes"]
+    A3 --> I04[["INTERNAL: _update(from, to, value)"]]
+
+    I02 --> I04
+    I03 --> I04
+
+    subgraph Update_sobrescrito
+        I04 --> C03{"from == 0 ou to == 0? (mint ou burn)"}
+        C03 -->|Nao| R03["REVERT: TransferDisabled() - BRL nunca circula (D76)"]
+        C03 -->|Sim| C04{"burn: saldo de from >= value?"}
+        C04 -->|Nao| R05["REVERT: ERC20InsufficientBalance(from, saldo, value)"]
+        C04 -->|Sim ou mint| E01["WRITE: balances e totalSupply"]
+    end
+
+    E01 --> V01["EMIT: Transfer(from, to, value) - conciliacao le mint e burn (I-O13)"]
+    V01 --> Z(["Sucesso"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    class C01,C02,C03,C04 check
+    class E01,I02,I03,I04 effect
+    class I01 ext
+    class V01,Z event
+    class R01,R02,R03,R04,R05,F fail

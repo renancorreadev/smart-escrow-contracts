@@ -1,0 +1,38 @@
+%% PROPOSED - Escrow.reassignArbiter: governanca nomeia substituto para arbitro revogado, via Timelock (D71).
+%% Chamada direta do Timelock: o Escrow nao e AccessManaged; TIMELOCK e imutavel na implementacao (D92).
+flowchart TD
+    A(["Escrow.reassignArbiter(address newArbiter)"])
+    A --> C01{"msg.sender == TIMELOCK?"}
+    C01 -->|Nao| R01["REVERT: Unauthorized(msg.sender)"]
+
+    subgraph Checks
+        C01 -->|Sim| C02{"state == Disputed?"}
+        C02 -->|Nao| R02["REVERT: InvalidState(state)"]
+        C02 -->|Sim| C03{"newArbiter != 0, != buyer, != seller, != arbiter atual?"}
+        C03 -->|Nao| R03["REVERT: InvalidArbiter(newArbiter)"]
+        C03 -->|Sim| I01[/"EXTERNAL view: ACCESS_MANAGER.hasRole(ARBITER, newArbiter)"/]
+        I01 --> C04{"isMember e executionDelay == 0?"}
+        C04 -->|Nao| R04["REVERT: InvalidArbiter(newArbiter)"]
+    end
+
+    C04 -->|Sim| S01["READ: oldArbiter = arbiter"]
+    S01 --> E01["WRITE: arbiter oldArbiter → newArbiter - disputeOpenedAt NAO muda: o prazo continua (D71)"]
+    E01 --> V01["EMIT: ArbiterReassigned(escrowId, oldArbiter, newArbiter)"]
+    V01 --> Z(["Sucesso: substituto decide dentro do prazo restante"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+    R04 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    class C01,C02,C03,C04 check
+    class S01 read
+    class E01 effect
+    class I01 ext
+    class V01,Z event
+    class R01,R02,R03,R04,F fail

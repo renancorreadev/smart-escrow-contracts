@@ -1,0 +1,43 @@
+%% PROPOSED - Escrow.openDispute: comprador ou vendedor abre disputa; o recebivel trava (D14, D60, D92, D94).
+flowchart TD
+    A(["Escrow.openDispute(bytes32 reasonCommitment)"])
+    A --> I00[/"EXTERNAL view: IEscrowFactory(FACTORY).paused()"/]
+    I00 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+
+    subgraph Checks
+        C00 -->|Sim| C01{"msg.sender == buyer ou msg.sender == seller?"}
+        C01 -->|Nao| R01["REVERT: Unauthorized(msg.sender)"]
+        C01 -->|Sim| C02{"state == Active ou state == Ready?"}
+        C02 -->|Nao| R02["REVERT: InvalidState(state)"]
+        C02 -->|Sim| C03{"state == Ready ou block.timestamp < deadline?"}
+        C03 -->|Nao| R03["REVERT: DeadlinePassed(deadline) - em Active apos o prazo vale o refund (D92)"]
+        C03 -->|Sim| C04{"reasonCommitment != bytes32(0)?"}
+        C04 -->|Nao| R04["REVERT: EmptyCommitment()"]
+    end
+
+    subgraph Effects
+        C04 -->|Sim| I01[/"EXTERNAL view: pausedSoFar = IEscrowFactory(FACTORY).totalPausedDuration()"/]
+        I01 --> E01["WRITE: state Active ou Ready → Disputed"]
+        E01 --> E02["WRITE: disputeOpenedAt 0 → block.timestamp; disputeOpenedBy 0 → msg.sender"]
+        E02 --> E03["WRITE: disputeReasonCommitment 0 → reasonCommitment; pauseAtDisputeOpen 0 → pausedSoFar (D94)"]
+    end
+
+    E03 --> V01["EMIT: DisputeOpened(escrowId, msg.sender, reasonCommitment)"]
+    V01 --> Z(["Sucesso: Disputed - recebivel travado (isReceivableTransferLocked == true)"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    class C00,C01,C02,C03,C04 check
+    class E01,E02,E03 effect
+    class I00,I01 ext
+    class V01,Z event
+    class R00,R01,R02,R03,R04,F fail

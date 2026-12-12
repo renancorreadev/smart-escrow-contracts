@@ -1,0 +1,48 @@
+%% PROPOSED - IdentityRegistry: registro e revogacao de KYC por endereco, sem dado pessoal (D26, D43, D72).
+flowchart TD
+    A1(["IdentityRegistry.setKyc(address account, uint64 validUntil)"])
+    A2(["IdentityRegistry.revokeKyc(address account)"])
+
+    A1 --> M01["MODIFIER: restricted - KYC_REGISTRAR, atraso zero"]
+    A2 --> M01
+    M01 --> C01{"AccessManager.canCall imediato?"}
+    C01 -->|Nao| R01["REVERT: AccessManagedUnauthorized(msg.sender)"]
+    C01 -->|Sim, setKyc| I01[/"EXTERNAL view: FACTORY.paused()"/]
+    C01 -->|Sim, revokeKyc| C04
+
+    subgraph Registro
+        I01 --> C02{"paused() == false?"}
+        C02 -->|Nao| R02["REVERT: EnforcedPause() - registrar e bloqueado na pausa (D91)"]
+        C02 -->|Sim| C03{"account != 0 e validUntil > block.timestamp?"}
+        C03 -->|Nao, account| R03["REVERT: InvalidAccount(account)"]
+        C03 -->|Nao, validade| R04["REVERT: InvalidValidUntil(validUntil)"]
+        C03 -->|Sim| E01["WRITE: validUntil[account] → validUntil"]
+        E01 --> V01["EMIT: KycSet(account, validUntil)"]
+    end
+
+    subgraph Revogacao_liberada_na_pausa
+        C04{"account != 0?"}
+        C04 -->|Nao| R03
+        C04 -->|Sim| E02["WRITE: validUntil[account] → 0"]
+        E02 --> V02["EMIT: KycRevoked(account)"]
+    end
+
+    V01 --> Z(["Sucesso: isVerified(account) = validUntil[account] > block.timestamp"])
+    V02 --> Z
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+    R04 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02,C03,C04 check
+    class E01,E02 effect
+    class I01 ext
+    class V01,V02,Z event
+    class R01,R02,R03,R04,F fail
+    class M01 mod

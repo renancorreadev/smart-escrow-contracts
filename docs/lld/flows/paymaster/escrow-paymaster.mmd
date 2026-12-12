@@ -1,0 +1,49 @@
+%% PROPOSED - EscrowPaymaster (verifying, D110): validacao e postOp chamados pelo EntryPoint.
+%% Regras do bundler (ERC-7562): na validacao, so storage do proprio paymaster ou associado ao sender. Nada de factory.paused():
+%% a pausa e aplicada pelo signer, que deixa de assinar patrocinios.
+flowchart TD
+    A1(["EscrowPaymaster.validatePaymasterUserOp(PackedUserOperation op, bytes32 opHash, uint256 maxCost)"])
+    A2(["EscrowPaymaster.postOp(PostOpMode mode, bytes context, uint256 actualGasCost, uint256 actualFeePerGas)"])
+
+    subgraph Validacao
+        A1 --> C01{"msg.sender == ENTRY_POINT?"}
+        C01 -->|Nao| R01["REVERT: NotEntryPoint(msg.sender)"]
+        C01 -->|Sim| C02{"paymasterData com validUntil, validAfter e assinatura no formato esperado?"}
+        C02 -->|Nao| R02["REVERT: InvalidPaymasterData()"]
+        C02 -->|Sim| C03{"maxCost <= maxCostPerOp?"}
+        C03 -->|Nao| R03["REVERT: CostAboveLimit(maxCost, maxCostPerOp)"]
+        C03 -->|Sim| S01["CALC: hash = getHash(op, validUntil, validAfter) - cobre sender, nonce, initCode, callData, gas, chainid e address(this)"]
+        S01 --> S02["CALC: recovered = ECDSA.tryRecover(hash, signature)"]
+        S02 --> C04{"recovered == sponsorSigner?"}
+        C04 -->|Nao| S03["CALC: validationData = sigFailed (1) - EntryPoint rejeita a op sem reverter o lote"]
+        C04 -->|Sim| S04["CALC: validationData = (validUntil, validAfter, sigFailed = 0)"]
+        S04 --> S05["READ: context = abi.encode(op.sender, maxCost)"]
+    end
+
+    S03 --> Z1(["Retorna: op recusada"])
+    S05 --> Z2(["Retorna (context, validationData): EntryPoint confere a janela de tempo"])
+
+    subgraph PostOp
+        A2 --> C05{"msg.sender == ENTRY_POINT?"}
+        C05 -->|Nao| R04["REVERT: NotEntryPoint(msg.sender)"]
+        C05 -->|Sim| S06["READ: (sender, maxCost) = abi.decode(context)"]
+        S06 --> E01["WRITE: spentBy[sender] += actualGasCost"]
+        E01 --> V01["EMIT: GasSponsored(sender, actualGasCost, mode)"]
+    end
+
+    V01 --> Z3(["Sucesso: custo debitado do deposito do paymaster no EntryPoint"])
+    R01 --> F(["Revert"])
+    R02 --> F
+    R03 --> F
+    R04 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    class C01,C02,C03,C04,C05 check
+    class S01,S02,S03,S04,S05,S06 read
+    class E01 effect
+    class V01,Z1,Z2,Z3 event
+    class R01,R02,R03,R04,F fail

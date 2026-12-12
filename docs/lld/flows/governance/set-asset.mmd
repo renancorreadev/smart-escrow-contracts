@@ -1,0 +1,33 @@
+%% PROPOSED - EscrowFactory.setDeliveryAssetAllowed: allowlist de ativos de entrega, so via Timelock (D47, D63).
+flowchart TD
+    A(["EscrowFactory.setDeliveryAssetAllowed(address asset, AssetStandard standard, bool allowed) - pelo Timelock"])
+    A --> M01["MODIFIER: restricted (AccessManaged)"]
+    M01 --> I01[/"EXTERNAL view: ACCESS_MANAGER.canCall(msg.sender, address(this), selector)"/]
+    I01 --> C01{"immediate == true? (Timelock com ADMIN_ROLE)"}
+    C01 -->|Nao| R01["REVERT: AccessManagedUnauthorized(msg.sender)"]
+    C01 -->|Sim| C02{"asset != 0 e asset != BRL_TOKEN e asset.code.length > 0?"}
+    C02 -->|Nao| R02["REVERT: InvalidAsset(asset)"]
+    C02 -->|Sim| C03{"allowed?"}
+    C03 -->|Sim| C04{"standard == ERC20 ou standard == ERC721?"}
+    C04 -->|Nao| R03["REVERT: InvalidStandard(standard)"]
+    C04 -->|Sim| E01["WRITE: deliveryAssets[asset] → standard"]
+    C03 -->|Nao| E02["WRITE: deliveryAssets[asset] → None"]
+    E01 --> V01["EMIT: DeliveryAssetUpdated(asset, standard, allowed)"]
+    E02 --> V01
+    V01 --> Z(["Sucesso: vale para novas negociacoes; as abertas seguem com o ativo que ja tem"])
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C01,C02,C03,C04 check
+    class E01,E02 effect
+    class I01 ext
+    class V01,Z event
+    class R01,R02,R03,F fail
+    class M01 mod

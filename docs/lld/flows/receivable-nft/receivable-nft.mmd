@@ -1,0 +1,69 @@
+%% PROPOSED - ReceivableNFT: mint, burn e TODAS as rotas de transferencia passam por _update (D7, D26, D60, D68, D92).
+flowchart TD
+    A1(["ReceivableNFT.mint(address seller) - chamado no Escrow.initialize"])
+    A2(["ReceivableNFT.burn() - chamado no desfecho do Escrow"])
+    A3(["transferFrom(from, to, tokenId)"])
+    A4(["safeTransferFrom(from, to, tokenId) e safeTransferFrom(from, to, tokenId, data)"])
+
+    subgraph Mint
+        A1 --> I01[/"EXTERNAL view: FACTORY.isEscrow(msg.sender)"/]
+        I01 --> C01{"chamador e escrow registrado?"}
+        C01 -->|Nao| R01["REVERT: NotEscrow(msg.sender)"]
+        C01 -->|Sim| I02[/"EXTERNAL view: tokenId = uint256(IEscrow(msg.sender).escrowId())"/]
+        I02 --> E01["WRITE: escrowOf[tokenId] 0 → msg.sender"]
+        E01 --> I03[["INTERNAL: _mint(seller, tokenId) → _update(seller, tokenId, 0)"]]
+    end
+
+    subgraph Burn
+        A2 --> I04[/"EXTERNAL view: tokenId = uint256(IEscrow(msg.sender).escrowId())"/]
+        I04 --> C02{"escrowOf[tokenId] == msg.sender?"}
+        C02 -->|Nao| R02["REVERT: NotEscrow(msg.sender)"]
+        C02 -->|Sim| I05[["INTERNAL: _burn(tokenId) → _update(0, tokenId, 0)"]]
+    end
+
+    A3 --> I06[["INTERNAL: _update(to, tokenId, msg.sender)"]]
+    A4 --> I06
+
+    subgraph Update_sobrescrito
+        I03 --> C03
+        I05 --> C03
+        I06 --> C03{"transferencia entre contas? (from != 0 e to != 0)"}
+        C03 -->|Nao, mint| C04{"IDENTITY_REGISTRY.isVerified(to)?"}
+        C03 -->|Nao, burn| E02
+        C03 -->|Sim| I07[/"EXTERNAL view: FACTORY.paused()"/]
+        I07 --> C05{"paused() == false?"}
+        C05 -->|Nao| R03["REVERT: EnforcedPause()"]
+        C05 -->|Sim| I08[/"EXTERNAL view: escrowOf[tokenId].isReceivableTransferLocked()"/]
+        I08 --> C06{"travado? (Disputed, ou Active com now >= deadline - 3 days)"}
+        C06 -->|Sim| R04["REVERT: ReceivableLocked(tokenId) (D60)"]
+        C06 -->|Nao| C04
+        C04 -->|Nao| R05["REVERT: RecipientNotVerified(to) (D26)"]
+        C04 -->|Sim| C07{"auth: msg.sender e dono ou aprovado? (so em transferencia)"}
+        C07 -->|Nao| R06["REVERT: ERC721InsufficientApproval(msg.sender, tokenId)"]
+        C07 -->|Sim| E02["WRITE: owner, balances e aprovacao do token (super._update)"]
+    end
+
+    E02 --> V01["EMIT: Transfer(from, to, tokenId)"]
+    V01 --> C08{"veio de safeTransferFrom e to e contrato?"}
+    C08 -->|Sim| I09[/"EXTERNAL: to.onERC721Received(...) - callback na smart account"/]
+    I09 -->|resposta invalida| R07["REVERT: ERC721InvalidReceiver(to)"]
+    I09 -->|ok| Z(["Sucesso"])
+    C08 -->|Nao| Z
+    R01 --> F(["Revert: nada persiste"])
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+    R06 --> F
+    R07 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    class C01,C02,C03,C04,C05,C06,C07,C08 check
+    class E01,E02,I03,I05,I06 effect
+    class I01,I02,I04,I07,I08,I09 ext
+    class V01,Z event
+    class R01,R02,R03,R04,R05,R06,R07,F fail

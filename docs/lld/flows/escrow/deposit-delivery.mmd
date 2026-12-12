@@ -1,0 +1,74 @@
+%% PROPOSED - Escrow.depositDelivery: vendedor deposita a contrapartida de entrega on-chain (ERC-20 ou ERC-721 da allowlist).
+%% A smart account do vendedor pode fazer approve + depositDelivery na mesma UserOperation.
+flowchart TD
+    A(["Escrow.depositDelivery()"])
+    A --> M01["MODIFIER: nonReentrant"]
+    M01 --> I00[/"EXTERNAL view: IEscrowFactory(FACTORY).paused()"/]
+    I00 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+
+    subgraph Checks
+        C00 -->|Sim| C01{"msg.sender == seller?"}
+        C01 -->|Nao| R01["REVERT: Unauthorized(msg.sender)"]
+        C01 -->|Sim| C02{"state == Active?"}
+        C02 -->|Nao| R02["REVERT: InvalidState(state)"]
+        C02 -->|Sim| C03{"block.timestamp < deadline?"}
+        C03 -->|Nao| R03["REVERT: DeadlinePassed(deadline)"]
+        C03 -->|Sim| C04{"delivery.kind == OnChain?"}
+        C04 -->|Nao| R04["REVERT: WrongCounterpartKind()"]
+        C04 -->|Sim| C05{"delivery.fulfilled == false?"}
+        C05 -->|Nao| R05["REVERT: AlreadyFulfilled()"]
+    end
+
+    C05 -->|Sim| E01["WRITE: delivery.fulfilled false → true (CEI)"]
+    E01 --> C06{"delivery.standard == ERC20?"}
+
+    subgraph Interactions_ERC20
+        C06 -->|Sim| S01["READ: balanceBefore = IERC20(asset).balanceOf(address(this))"]
+        S01 --> I01[/"EXTERNAL: SafeERC20.safeTransferFrom(asset, seller, address(this), amount)"/]
+        I01 -->|falha| R06["REVERT: SafeERC20FailedOperation(asset) ou erro do token"]
+        I01 -->|ok| S02["READ: received = balanceOf(address(this)) - balanceBefore"]
+        S02 --> C07{"received == delivery.amountOrId?"}
+        C07 -->|Nao| R07["REVERT: BalanceMismatch(received, amount) - token com taxa ou rebase"]
+    end
+
+    subgraph Interactions_ERC721
+        C06 -->|Nao, ERC721| I02[/"EXTERNAL: IERC721(asset).transferFrom(seller, address(this), tokenId) - sem callback (D92)"/]
+        I02 -->|falha| R08["REVERT: erro do ERC-721 (sem aprovacao, nao e o dono)"]
+        I02 -->|ok| I03[/"EXTERNAL view: IERC721(asset).ownerOf(tokenId)"/]
+        I03 --> C08{"ownerOf(tokenId) == address(this)?"}
+        C08 -->|Nao| R09["REVERT: DeliveryNotReceived(asset, tokenId)"]
+    end
+
+    C07 -->|Sim| V01["EMIT: DeliveryDeposited(escrowId, asset, amountOrId)"]
+    C08 -->|Sim| V01
+    V01 --> C09{"payment.fulfilled == true?"}
+    C09 -->|Nao| Z1(["Sucesso: continua Active, aguardando o pagamento"])
+    C09 -->|Sim| E02["WRITE: state Active → Ready"]
+    E02 --> V02["EMIT: EscrowReady(escrowId)"]
+    V02 --> Z2(["Sucesso: Ready"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+    R04 --> F
+    R05 --> F
+    R06 --> F
+    R07 --> F
+    R08 --> F
+    R09 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02,C03,C04,C05,C06,C07,C08,C09 check
+    class S01,S02 read
+    class E01,E02 effect
+    class I00,I01,I02,I03 ext
+    class V01,V02,Z1,Z2 event
+    class R00,R01,R02,R03,R04,R05,R06,R07,R08,R09,F fail
+    class M01 mod

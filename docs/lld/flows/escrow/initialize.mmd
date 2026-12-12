@@ -1,0 +1,46 @@
+%% PROPOSED - Escrow.initialize, chamado pela factory na mesma tx do CREATE2 (subfluxo de createEscrow).
+flowchart TD
+    A(["Escrow.initialize(Voucher calldata v, uint16 feeBpsSnapshot, uint32 settlementHoldSnapshot)"])
+    A --> M01["MODIFIER: initializer"]
+    M01 --> C00{"_initialized == 0 e nao esta na implementacao?"}
+    C00 -->|Nao| R00["REVERT: InvalidInitialization() - implementacao travada por _disableInitializers ou proxy ja inicializado"]
+    C00 -->|Sim| C01{"msg.sender == FACTORY (imutavel)?"}
+    C01 -->|Nao| R01["REVERT: NotFactory(msg.sender)"]
+
+    subgraph Effects
+        C01 -->|Sim| E01["WRITE: escrowId, buyer, seller, arbiter, termsCommitment, deadline - 0 → valores do voucher"]
+        E01 --> E02["WRITE: feeBps 0 → feeBpsSnapshot (D64); settlementHold 0 → settlementHoldSnapshot (D133)"]
+        E02 --> E03["WRITE: payment 0 → OnChain, ERC20, BRL_TOKEN, v.paymentAmount, fulfilled = false"]
+        E03 --> E04["WRITE: delivery 0 → v.deliveryKind, v.deliveryStandard, v.deliveryAsset, v.deliveryAmountOrId, fulfilled = false"]
+        E04 --> E05["WRITE: state → Active"]
+    end
+
+    subgraph Interactions
+        E05 --> I01[/"EXTERNAL: RECEIVABLE_NFT.mint(v.seller)"/]
+        I01 --> I02[/"EXTERNAL view, dentro do NFT: factory.isEscrow(msg.sender) e escrowId() do chamador"/]
+        I02 --> C02{"chamador e escrow registrado?"}
+        C02 -->|Nao| R02["REVERT: NotEscrow(msg.sender) - propagado"]
+        C02 -->|Sim| I03[/"EXTERNAL, dentro do NFT: _mint(v.seller, uint256(escrowId)); escrowOf[tokenId] = escrow"/]
+        I03 -->|tokenId ja existe| R03["REVERT: erro herdado do ERC-721 - propagado"]
+    end
+
+    I03 -->|ok| V01["EMIT: Initialized(1) herdado; Transfer(0, seller, tokenId) pelo NFT"]
+    V01 --> Z(["Sucesso: negociacao em Active, recebivel com o vendedor"])
+    R00 --> F(["Revert: nada persiste, inclusive o CREATE2 da factory"])
+    R01 --> F
+    R02 --> F
+    R03 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02 check
+    class E01,E02,E03,E04,E05 effect
+    class I01,I02,I03 ext
+    class V01,Z event
+    class R00,R01,R02,R03,F fail
+    class M01 mod

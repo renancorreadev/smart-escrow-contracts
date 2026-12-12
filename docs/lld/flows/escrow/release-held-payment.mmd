@@ -1,0 +1,48 @@
+%% PROPOSED - Escrow.releaseHeldPayment: libera o pagamento retido quando o detentor regulariza o KYC (D44, D73).
+flowchart TD
+    A(["Escrow.releaseHeldPayment()"])
+    A --> M01["MODIFIER: nonReentrant"]
+    M01 --> I00[/"EXTERNAL view: IEscrowFactory(FACTORY).paused()"/]
+    I00 --> C00{"paused() == false?"}
+    C00 -->|Nao| R00["REVERT: EnforcedPause()"]
+
+    subgraph Checks
+        C00 -->|Sim| C01{"state == PaymentHeld?"}
+        C01 -->|Nao| R01["REVERT: InvalidState(state)"]
+        C01 -->|Sim| I01[/"EXTERNAL view: holder = RECEIVABLE_NFT.ownerOf(uint256(escrowId))"/]
+        I01 --> I02[/"EXTERNAL view: IDENTITY_REGISTRY.isVerified(holder)"/]
+        I02 --> C02{"holder com KYC valido?"}
+        C02 -->|Nao| R02["REVERT: HolderNotVerified(holder)"]
+    end
+
+    subgraph Effects
+        C02 -->|Sim| S01["READ: net = heldNetAmount"]
+        S01 --> E01["WRITE: heldNetAmount net → 0"]
+        E01 --> E02["WRITE: state PaymentHeld → Settled"]
+    end
+
+    subgraph Interactions
+        E02 --> I03[/"EXTERNAL: BRL_TOKEN.burn(net)"/]
+        I03 --> I04[/"EXTERNAL: RECEIVABLE_NFT.burn()"/]
+    end
+
+    I04 --> V01["EMIT: HeldPaymentReleased(escrowId, holder, net)"]
+    V01 --> Z(["Sucesso: Settled - banco faz Pix de net ao holder"])
+    R00 --> F(["Revert: nada persiste"])
+    R01 --> F
+    R02 --> F
+
+    classDef check fill:#fef3c7,stroke:#b45309,color:#111827
+    classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
+    classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef event fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
+    classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
+    class C00,C01,C02 check
+    class S01 read
+    class E01,E02 effect
+    class I00,I01,I02,I03,I04 ext
+    class V01,Z event
+    class R00,R01,R02,F fail
+    class M01 mod
