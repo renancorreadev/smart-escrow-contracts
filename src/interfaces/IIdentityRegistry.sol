@@ -15,6 +15,8 @@ interface IIdentityRegistry {
     error InvalidValidUntil(uint64 validUntil);
     /// @notice Zero address.
     error InvalidAccount(address account);
+    /// @notice The system is paused (D91). Same selector as OpenZeppelin's Pausable error.
+    error EnforcedPause();
 
     /// @notice Registers or renews the KYC of `account` until `expiry`.
     /// @dev KYC_REGISTRAR role; blocked by the global pause.

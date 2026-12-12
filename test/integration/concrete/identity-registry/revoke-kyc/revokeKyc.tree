@@ -1,0 +1,18 @@
+RevokeKyc_IdentityRegistry_Integration_Concrete_Test
+├── when caller lacks KYC registrar role
+│  └── it should revert with {AccessManagedUnauthorized}.
+└── when caller has KYC registrar role
+   ├── when account zero
+   │  └── it should revert with {InvalidAccount}.
+   └── when account not zero
+      ├── given system paused
+      │  ├── it should set the expiry to zero.
+      │  └── it should emit {KycRevoked}.
+      └── given system not paused
+         ├── given account without KYC
+         │  ├── it should keep the expiry at zero.
+         │  └── it should emit {KycRevoked}.
+         └── given account with KYC
+            ├── it should set the expiry to zero.
+            ├── it should make the account unverified.
+            └── it should emit {KycRevoked}.
