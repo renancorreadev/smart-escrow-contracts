@@ -1,0 +1,36 @@
+# smart-escrow-contracts
+
+Contratos Solidity do Smart Escrow: escrow tokenizado para banco, com pagamento por Pix, token BRL restrito,
+recebível em ERC-721 e liquidação DvP. Repositório do meta-repo
+[smart-escrow](https://github.com/renancorreadev/smart-escrow), onde ficam a arquitetura, as decisões e o
+desenho de cada função (`docs/architecture/solidity/`).
+
+## Toolchain
+
+Foundry 1.10.1, solc 0.8.39 (pipeline legado, otimizador Yul desligado), EVM Osaka, OpenZeppelin 5.7.0 e
+forge-std 1.17.0. As dependências são submódulos em `lib/`, fixados por tag. Os motivos estão no
+`docs/engineering/setup-report.md` do repositório principal.
+
+```bash
+git clone --recurse-submodules https://github.com/renancorreadev/smart-escrow-contracts
+forge build && forge test
+forge fmt --check && forge lint --deny warnings
+rm -rf out/build-info && forge build --build-info --force && slither . --ignore-compile --fail-low
+```
+
+## Esteira
+
+O CI (`.github/workflows/ci.yml`) chama os workflows reutilizáveis do `smart-escrow`, fixados por SHA:
+- segurança: gitleaks no histórico e semgrep;
+- contratos: fmt, lint, build com tamanhos, testes, cobertura e Slither.
+
+O summary de cada execução mostra o resultado de cada gate, e os achados aparecem no diff do pull request. A
+`main` é protegida: pull request aprovado pelo outro code owner e checks verdes.
+
+## ABI para os serviços
+
+Os serviços não leem este repositório. A cada tag `vX.Y.Z`, o CI publica no registro de pacotes:
+- o ABI versionado: ABIs, seletores, eventos e erros;
+- os endereços por rede.
+
+Mudança incompatível de ABI é versão major (D143, ADR 0022).

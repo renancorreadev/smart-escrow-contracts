@@ -1,0 +1,31 @@
+# CI do smart-escrow-contracts (D141, ADR 0021). A esteira vem dos workflows reutilizaveis do smart-escrow, fixados
+# por SHA: corrigir um gate la e trazer para ca e um bump deste SHA, revisado como qualquer mudanca.
+#
+# Os nomes dos checks ("seguranca / gitleaks", "seguranca / semgrep", "contratos / foundry (...)") sao obrigatorios
+# na protecao da main (.github/branch-protection.json).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    name: seguranca
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@__SMART_ESCROW_SHA__
+    with:
+      ci-ref: __SMART_ESCROW_SHA__
+
+  contracts:
+    name: contratos
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@__SMART_ESCROW_SHA__
+    with:
+      ci-ref: __SMART_ESCROW_SHA__

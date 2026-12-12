@@ -1,8 +1,9 @@
-# Foundry do Smart Escrow. Versoes e motivos em docs/engineering/setup-report.md (D138, D139).
+# Foundry dos contratos do Smart Escrow (projeto autocontido do monorepo: blockchain/contracts).
+# Versoes e motivos em docs/engineering/setup-report.md (D138, D139, D140).
 [profile.default]
-src = "contracts/src"
-test = "contracts/test"
-script = "contracts/script"
+src = "src"
+test = "test"
+script = "script"
 out = "out"
 cache_path = "cache"
 libs = ["lib"]

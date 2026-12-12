@@ -1,4 +1,4 @@
 {
-  "filter_paths": "lib/|contracts/test/",
+  "filter_paths": "lib/|test/",
   "foundry_ignore_compile": true
 }

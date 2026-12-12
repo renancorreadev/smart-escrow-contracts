@@ -1,0 +1,21 @@
+# Gitleaks do smart-escrow-contracts (D121). Regras padrao + as do projeto.
+title = "smart-escrow-contracts"
+
+[extend]
+useDefault = true
+
+# Chave privada em arquivo "key": hex puro de 32 bytes, sem cabecalho PEM (as regras padrao nao pegam).
+[[rules]]
+id = "raw-hex-private-key-file"
+description = "Chave privada secp256k1 em arquivo key"
+path = '''(^|/)key$'''
+regex = '''(?m)^(0x)?[0-9a-fA-F]{64}\s*$'''
+tags = ["key", "secp256k1"]
+
+[allowlist]
+description = "Dependencias (submodulos) e artefatos de compilacao"
+paths = [
+  '''^lib/''',
+  '''^out/''',
+  '''^cache/''',
+]

@@ -1,0 +1,12 @@
+# Foundry: artefatos de compilacao e broadcasts das redes de laboratorio
+out/
+cache/
+broadcast/*/31337/
+broadcast/*/1337/
+
+# Variaveis de ambiente locais (RPCs, chaves): nunca no Git
+.env
+.env.*
+!.env.example
+
+.DS_Store

@@ -1,0 +1,4 @@
+# Dependencias (submodulos) e artefatos de compilacao
+lib/
+out/
+cache/
