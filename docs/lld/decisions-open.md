@@ -173,3 +173,9 @@ MVP (**D122**). O detalhe abaixo foi **aprovado em 2026-12-12 (D136)**; a P33 fo
 | PROP-11 | `releaseHeldPayment` pode ser chamado por qualquer conta | a regra está no contrato (detentor com KYC); quem chama não importa |
 | PROP-12 | A taxa vai para a tesouraria no próprio settle, mesmo em `PaymentHeld` | a retenção é do valor do detentor, não da taxa |
 | PROP-13 | `AuditAnchor` imutável | lógica mínima; trocar o contrato é trocar o endereço no backend, sem perder as raízes antigas |
+
+## OPEN: surgidas na implementação
+
+| ID | Assunto | Por que importa | Opções |
+| --- | --- | --- | --- |
+| OPEN-32 | Limite de tamanho do lote no `AuditAnchor.anchor` (achado L-01 da revisão da issue #4) | uma chave `AUDIT_ANCHOR` comprometida pode ancorar uma faixa terminando em `type(uint64).max`; o `lastToSeq + 1` seguinte estoura e nenhuma âncora é aceita até um upgrade pelo Timelock. Hoje a defesa é a revogação imediata do papel pelo Safe (D101) e o alerta do `AuditVerifier` | (a) aceitar o risco, já que exige chave comprometida e tem recuperação por upgrade; (b) **limite por lote** (`toSeq - fromSeq < MAX_BATCH`, por exemplo 1.000.000 eventos), que impede o salto e exigiria 2^64 / MAX_BATCH transações para travar |

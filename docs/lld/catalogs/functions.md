@@ -123,9 +123,10 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 
 | Assinatura | Vis. | Mut. | Chamador | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `initialize(address accessManager)` | external | nonpayable | deploy | — | `flows/deploy/` | PROPOSED |
-| `anchor(bytes32 merkleRoot, uint64 fromSeq, uint64 toSeq)` | external | nonpayable | `AUDIT_ANCHOR` (`restricted`) | L | `flows/audit-anchor/anchor` | PROPOSED |
-| `lastToSeq() returns (uint64)` · `rootOf(uint64 toSeq) returns (bytes32)` | external | view | qualquer (`AuditVerifier`) | — | — | PROPOSED |
+| `constructor()` — só `_disableInitializers()`: não lê a pausa, então não precisa da factory | — | — | deploy da implementação | — | `flows/deploy/` | IMPLEMENTED |
+| `initialize(address accessManager)` — `InvalidAccount` se nulo | external | nonpayable | deploy | — | `flows/deploy/` | IMPLEMENTED |
+| `anchor(bytes32 merkleRoot, uint64 fromSeq, uint64 toSeq)` | external | nonpayable | `AUDIT_ANCHOR` (`restricted`) | L | `flows/audit-anchor/anchor` | IMPLEMENTED |
+| `lastToSeq() returns (uint64)` · `rootOf(uint64 toSeq) returns (bytes32)` | external | view | qualquer (`AuditVerifier`) | — | — | IMPLEMENTED |
 
 ## EscrowPaymaster (ERC-4337, verifying, imutável; D88, D110)
 
