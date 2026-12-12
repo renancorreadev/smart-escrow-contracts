@@ -1,6 +1,6 @@
 name: Entrega de contrato
 description: Implementação de um contrato ou de parte dele, a partir do LLD.
-title: "feat(<escopo>): "
+title: "[ADR-NNNN] - "
 labels: [contrato]
 body:
   - type: markdown
@@ -9,6 +9,7 @@ body:
         Entregas planejadas nascem como arquivo em `.issues/smart-escrow-contracts/<marco>/` no repositório
         [smart-escrow](https://github.com/renancorreadev/smart-escrow/tree/main/.issues), que é a fonte da verdade.
         Uma issue aberta por aqui é importada para `inbox/` no próximo sync e, a partir daí, é editada no arquivo.
+        Título: `[ADR-NNNN] - <entrega>`, com o ADR principal; os demais vão no campo ADRs.
   - type: textarea
     id: objetivo
     attributes:

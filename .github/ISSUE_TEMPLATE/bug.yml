@@ -1,6 +1,6 @@
 name: Bug
 description: Comportamento diferente do especificado no LLD ou nos testes.
-title: "fix(<escopo>): "
+title: "[BUG] - "
 labels: [bug]
 body:
   - type: markdown

@@ -1,6 +1,6 @@
 name: Achado de segurança (desenvolvimento)
 description: Achado da revisão do diff, da auditoria, do Slither ou do fuzz em código ainda não implantado em produção.
-title: "fix(security): "
+title: "[SEC] - "
 labels: [seguranca]
 body:
   - type: markdown
