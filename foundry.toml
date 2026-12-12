@@ -19,6 +19,9 @@ cbor_metadata = true
 # Slither runs with --ignore-compile over out/build-info. Stale build-info (from a deleted or renamed file) breaks
 # Slither, so the CI and `make slither` delete out/build-info and recompile right before running it.
 fs_permissions = [{ access = "read", path = "./out" }]
+# Dynamic test linking writes preprocessed helpers (foundry-pp/DeployHelper*.sol) into the build-info whenever a test
+# deploys a src contract with `new`; Slither cannot resolve those files and aborts. Off: slightly slower test rebuilds.
+dynamic_test_linking = false
 
 # solc 0.8.39 has a known low-severity bug in the Yul optimizer (UnusedStoreEliminatorStaleOverlap, fixed in 0.9.1).
 # Until then the Yul optimizer stays off (legacy pipeline, no via-IR).

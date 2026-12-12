@@ -1,0 +1,16 @@
+SetKyc_IdentityRegistry_Integration_Concrete_Test
+├── when caller lacks KYC registrar role
+│  └── it should revert with {AccessManagedUnauthorized}.
+└── when caller has KYC registrar role
+   ├── given system paused
+   │  └── it should revert with {EnforcedPause}.
+   └── given system not paused
+      ├── when account zero
+      │  └── it should revert with {InvalidAccount}.
+      └── when account not zero
+         ├── when expiry not in future
+         │  └── it should revert with {InvalidValidUntil}.
+         └── when expiry in future
+            ├── it should store the expiry.
+            ├── it should make the account verified.
+            └── it should emit {KycSet}.
