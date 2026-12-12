@@ -8,6 +8,7 @@ import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Ini
 import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
 import {IAuditAnchor} from "./interfaces/IAuditAnchor.sol";
+import {Constants} from "./libraries/Constants.sol";
 
 /// @title Audit trail anchor
 /// @notice Stores the Merkle root of every batch of the off-chain audit trail, in one contiguous sequence starting at
@@ -18,7 +19,8 @@ import {IAuditAnchor} from "./interfaces/IAuditAnchor.sol";
 /// - `upgradeToAndCall` keeps the AccessManager default, ADMIN_ROLE, held by the Timelock (D73);
 /// - no pause check (D91): the audit trail must keep working during an incident, when it matters most.
 /// @custom:security A compromised AUDIT_ANCHOR key can anchor a false root; the next AuditVerifier run diverges and
-/// alerts, and the Safe revokes the role without delay (D101). It cannot rewrite a range already anchored.
+/// alerts, and the Safe revokes the role without delay (D101). It cannot rewrite a range already anchored, and the
+/// batch size limit keeps it from exhausting the sequence (OPEN-32).
 contract AuditAnchor is Initializable, AccessManagedUpgradeable, UUPSUpgradeable, IAuditAnchor {
     /// @custom:storage-location erc7201:smartescrow.storage.AuditAnchor
     struct AuditAnchorStorage {
@@ -51,6 +53,9 @@ contract AuditAnchor is Initializable, AccessManagedUpgradeable, UUPSUpgradeable
         uint64 expectedFromSeq = $.lastToSeq + 1;
         if (fromSeq != expectedFromSeq) revert NonSequentialAnchor(expectedFromSeq, fromSeq);
         if (toSeq < fromSeq) revert InvalidRange(fromSeq, toSeq);
+        // Cannot underflow: toSeq >= fromSeq. Bounds how far one call moves the sequence (OPEN-32).
+        uint64 size = toSeq - fromSeq + 1;
+        if (size > Constants.AUDIT_MAX_BATCH_SIZE) revert BatchTooLarge(size, Constants.AUDIT_MAX_BATCH_SIZE);
 
         $.rootOf[toSeq] = merkleRoot;
         $.lastToSeq = toSeq;

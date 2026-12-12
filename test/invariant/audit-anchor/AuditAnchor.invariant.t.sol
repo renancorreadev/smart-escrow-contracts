@@ -4,6 +4,7 @@ pragma solidity 0.8.39;
 import {Test} from "forge-std/Test.sol";
 
 import {AuditAnchor} from "../../../src/AuditAnchor.sol";
+import {Constants} from "../../../src/libraries/Constants.sol";
 import {AuditAnchor_Base_Test} from "../../integration/concrete/audit-anchor/AuditAnchor.Base.t.sol";
 
 /// @title Handler for the AuditAnchor invariants
@@ -39,12 +40,17 @@ contract AuditAnchorHandler is Test {
     /// @dev Any call here must revert; an accepted call sets ghostInvalidAccepted, which an invariant checks.
     function anchorInvalid(uint64 fromSeq, uint64 toSeq, bytes32 root, uint8 mode) external {
         uint64 next = ANCHOR.lastToSeq() + 1;
-        mode = uint8(bound(mode, 0, 2));
+        mode = uint8(bound(mode, 0, 3));
         if (mode == 0) root = bytes32(0); // empty root
         if (mode == 1 && fromSeq == next) fromSeq = next + 1; // gap or repeat
         if (mode == 2) {
             fromSeq = next;
             toSeq = next - 1; // inverted range
+            if (root == bytes32(0)) root = keccak256("non-empty");
+        }
+        if (mode == 3) {
+            fromSeq = next;
+            toSeq = uint64(bound(toSeq, next + Constants.AUDIT_MAX_BATCH_SIZE, type(uint64).max)); // batch too large
             if (root == bytes32(0)) root = keccak256("non-empty");
         }
         vm.prank(ANCHORER);
@@ -82,7 +88,7 @@ contract AuditAnchor_Invariant_Test is AuditAnchor_Base_Test {
         assertEq(auditAnchor.lastToSeq(), expectedFrom - 1, "lastToSeq matches the end of the last range");
     }
 
-    /// @dev Empty roots, gaps, repeats and inverted ranges are always rejected.
+    /// @dev Empty roots, gaps, repeats, inverted ranges and oversized batches are always rejected.
     function invariant_InvalidAnchorsAlwaysRejected() external view {
         assertFalse(handler.ghostInvalidAccepted(), "an invalid anchor was accepted");
     }

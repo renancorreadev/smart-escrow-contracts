@@ -11,9 +11,12 @@ Anchor_AuditAnchor_Integration_Concrete_Test
          ├── when to seq below from seq
          │  └── it should revert with {InvalidRange}.
          └── when to seq not below from seq
-            ├── given system paused
-            │  └── it should anchor the range.
-            └── given system not paused
-               ├── it should store the root under to seq.
-               ├── it should advance last to seq.
-               └── it should emit {Anchored}.
+            ├── when batch above max size
+            │  └── it should revert with {BatchTooLarge}.
+            └── when batch within max size
+               ├── given system paused
+               │  └── it should anchor the range.
+               └── given system not paused
+                  ├── it should store the root under to seq.
+                  ├── it should advance last to seq.
+                  └── it should emit {Anchored}.

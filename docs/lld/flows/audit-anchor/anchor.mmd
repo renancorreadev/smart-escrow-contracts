@@ -13,10 +13,12 @@ flowchart TD
         C03 -->|Nao| R03["REVERT: NonSequentialAnchor(expected, fromSeq) - buraco ou repeticao"]
         C03 -->|Sim| C04{"toSeq >= fromSeq?"}
         C04 -->|Nao| R04["REVERT: InvalidRange(fromSeq, toSeq)"]
+        C04 -->|Sim| C05{"toSeq - fromSeq + 1 <= AUDIT_MAX_BATCH_SIZE?"}
+        C05 -->|Nao| R05["REVERT: BatchTooLarge(size, AUDIT_MAX_BATCH_SIZE) - OPEN-32"]
     end
 
     subgraph Effects
-        C04 -->|Sim| E01["WRITE: rootOf[toSeq] 0 → merkleRoot"]
+        C05 -->|Sim| E01["WRITE: rootOf[toSeq] 0 → merkleRoot"]
         E01 --> E02["WRITE: lastToSeq → toSeq"]
     end
 
@@ -26,6 +28,7 @@ flowchart TD
     R02 --> F
     R03 --> F
     R04 --> F
+    R05 --> F
 
     classDef check fill:#fef3c7,stroke:#b45309,color:#111827
     classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
@@ -33,9 +36,9 @@ flowchart TD
     classDef event fill:#dcfce7,stroke:#15803d,color:#111827
     classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
     classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
-    class C01,C02,C03,C04 check
+    class C01,C02,C03,C04,C05 check
     class S01 read
     class E01,E02 effect
     class V01,Z event
-    class R01,R02,R03,R04,F fail
+    class R01,R02,R03,R04,R05,F fail
     class M01 mod
