@@ -1,0 +1,52 @@
+name: Entrega de contrato
+description: Implementação de um contrato ou de parte dele, a partir do LLD.
+title: "feat(<escopo>): "
+labels: [contrato]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Entregas planejadas nascem como arquivo em `.issues/smart-escrow-contracts/<marco>/` no repositório
+        [smart-escrow](https://github.com/renancorreadev/smart-escrow/tree/main/.issues), que é a fonte da verdade.
+        Uma issue aberta por aqui é importada para `inbox/` no próximo sync e, a partir daí, é editada no arquivo.
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: O que o contrato faz e as decisões (D…) que ele implementa.
+    validations:
+      required: true
+  - type: input
+    id: adrs
+    attributes:
+      label: ADRs
+      description: Números dos ADRs que a entrega implementa. Viram labels adr:NNNN.
+      placeholder: "0009, 0016"
+    validations:
+      required: true
+  - type: textarea
+    id: funcoes
+    attributes:
+      label: Funções
+      description: Assinatura, chamador e pausa, como no catálogo de funções do LLD.
+  - type: textarea
+    id: referencias
+    attributes:
+      label: Referências do LLD
+      placeholder: docs/architecture/solidity/flows/<contrato>/<fluxo>.md
+  - type: textarea
+    id: testes
+    attributes:
+      label: Testes previstos
+      description: Os nomes da matriz de rastreabilidade (test_..., testFuzz_..., invariant_...).
+  - type: checkboxes
+    id: pronto
+    attributes:
+      label: Definição de pronto
+      options:
+        - label: LLD conferido; divergência vira decisão registrada
+        - label: Árvore BTT e fuzz em cada função que muda estado
+        - label: Layout de storage registrado (contratos atualizáveis)
+        - label: NatSpec completo
+        - label: Gates do CI verdes; cobertura ≥ 95%
+        - label: Revisão de segurança do diff no PR

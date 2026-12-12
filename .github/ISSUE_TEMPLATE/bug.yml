@@ -1,0 +1,41 @@
+name: Bug
+description: Comportamento diferente do especificado no LLD ou nos testes.
+title: "fix(<escopo>): "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Falha que pode ser explorada para mover valor ou burlar uma permissão não é bug público: use o formulário
+        **Achado de segurança** ou, para código implantado, um security advisory privado.
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que acontece
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que deveria acontecer
+      description: Cite o fluxo do LLD, a decisão (D…) ou o teste que define o comportamento.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir
+      description: De preferência, um teste Foundry que falha.
+      render: solidity
+  - type: input
+    id: commit
+    attributes:
+      label: Commit ou tag
+      placeholder: v0.1.0 ou 9be8746
+  - type: dropdown
+    id: ambiente
+    attributes:
+      label: Onde
+      options: [local (forge test), dev (Besu do laboratório), homolog, prod]
+    validations:
+      required: true
