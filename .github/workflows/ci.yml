@@ -1,8 +1,10 @@
-# CI do smart-escrow-contracts (D141, ADR 0021, ADR 0023). A esteira vem dos workflows reutilizaveis do smart-escrow,
-# fixados por SHA: corrigir um gate la e trazer para ca e um bump deste SHA, revisado como qualquer mudanca.
+# CI of smart-escrow-contracts (D141, ADR 0021, ADR 0023, D164). Every gate comes from the reusable workflows of
+# smart-escrow, pinned by SHA: fixing a gate there and bringing it here is a bump of this SHA, reviewed like any
+# other change. `uses` and `ci-ref` must always carry the same SHA.
 #
-# Checks obrigatorios na protecao da main (.github/branch-protection.json): "titulo do PR / conventional commits",
-# "seguranca / gitleaks", "seguranca / semgrep" e "contratos / foundry (...)".
+# Required checks on main (.github/branch-protection.json): "titulo do PR / conventional commits",
+# "seguranca / gitleaks", "seguranca / semgrep" and "contratos / foundry (...)". The job names below are part of
+# those check names: do not rename them without updating the protection.
 name: ci
 
 on:
@@ -21,16 +23,24 @@ jobs:
   pr-title:
     name: titulo do PR
     if: github.event_name == 'pull_request'
-    uses: renancorreadev/smart-escrow/.github/workflows/reusable-pr-title.yml@fb8c8e7c429914a05040186688d509b7a40c2d5d
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-pr-title.yml@994712006cc330ec9d8b095749338336691e55bd
 
   security:
     name: seguranca
-    uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@fb8c8e7c429914a05040186688d509b7a40c2d5d
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@994712006cc330ec9d8b095749338336691e55bd
     with:
-      ci-ref: fb8c8e7c429914a05040186688d509b7a40c2d5d
+      ci-ref: 994712006cc330ec9d8b095749338336691e55bd
 
   contracts:
     name: contratos
-    uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@fb8c8e7c429914a05040186688d509b7a40c2d5d
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@994712006cc330ec9d8b095749338336691e55bd
     with:
-      ci-ref: fb8c8e7c429914a05040186688d509b7a40c2d5d
+      ci-ref: 994712006cc330ec9d8b095749338336691e55bd
+
+  # Diagrams of docs/ (LLD flows and catalogs), with the same local validator the smart-escrow uses (D164).
+  docs:
+    name: documentacao
+    uses: renancorreadev/smart-escrow/.github/workflows/reusable-docs.yml@994712006cc330ec9d8b095749338336691e55bd
+    with:
+      docs-dir: docs
+      ci-ref: 994712006cc330ec9d8b095749338336691e55bd
