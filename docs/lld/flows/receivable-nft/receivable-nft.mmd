@@ -1,4 +1,4 @@
-%% PROPOSED - ReceivableNFT: mint, burn e TODAS as rotas de transferencia passam por _update (D7, D26, D60, D68, D92).
+%% IMPLEMENTED - ReceivableNFT: mint, burn e TODAS as rotas de transferencia passam por _update (D7, D26, D60, D68, D92).
 flowchart TD
     A1(["ReceivableNFT.mint(address seller) - chamado no Escrow.initialize"])
     A2(["ReceivableNFT.burn() - chamado no desfecho do Escrow"])
@@ -15,10 +15,14 @@ flowchart TD
     end
 
     subgraph Burn
-        A2 --> I04[/"EXTERNAL view: tokenId = uint256(IEscrow(msg.sender).escrowId())"/]
+        A2 --> I10[/"EXTERNAL view: FACTORY.isEscrow(msg.sender)"/]
+        I10 --> C09{"chamador e escrow registrado?"}
+        C09 -->|Nao| R08["REVERT: NotEscrow(msg.sender)"]
+        C09 -->|Sim| I04[/"EXTERNAL view: tokenId = uint256(IEscrow(msg.sender).escrowId())"/]
         I04 --> C02{"escrowOf[tokenId] == msg.sender?"}
         C02 -->|Nao| R02["REVERT: NotEscrow(msg.sender)"]
-        C02 -->|Sim| I05[["INTERNAL: _burn(tokenId) → _update(0, tokenId, 0)"]]
+        C02 -->|Sim| E03["WRITE: delete escrowOf[tokenId]"]
+        E03 --> I05[["INTERNAL: _burn(tokenId) → _update(0, tokenId, 0)"]]
     end
 
     A3 --> I06[["INTERNAL: _update(to, tokenId, msg.sender)"]]
@@ -56,14 +60,15 @@ flowchart TD
     R05 --> F
     R06 --> F
     R07 --> F
+    R08 --> F
 
     classDef check fill:#fef3c7,stroke:#b45309,color:#111827
     classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
     classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
     classDef event fill:#dcfce7,stroke:#15803d,color:#111827
     classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
-    class C01,C02,C03,C04,C05,C06,C07,C08 check
-    class E01,E02,I03,I05,I06 effect
-    class I01,I02,I04,I07,I08,I09 ext
+    class C01,C02,C03,C04,C05,C06,C07,C08,C09 check
+    class E01,E02,E03,I03,I05,I06 effect
+    class I01,I02,I04,I07,I08,I09,I10 ext
     class V01,Z event
-    class R01,R02,R03,R04,R05,R06,R07,F fail
+    class R01,R02,R03,R04,R05,R06,R07,R08,F fail

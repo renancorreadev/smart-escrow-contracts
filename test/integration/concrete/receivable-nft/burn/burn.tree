@@ -1,0 +1,13 @@
+Burn_ReceivableNFT_Integration_Concrete_Test
+├── when caller not registered escrow
+│  └── it should revert with {NotEscrow}.
+└── when caller registered escrow
+   ├── when caller not token escrow
+   │  └── it should revert with {NotEscrow}.
+   └── when caller token escrow
+      ├── given receivable locked and system paused
+      │  └── it should burn the token anyway.
+      └── given holder is an assignee
+         ├── it should burn the token from the assignee.
+         ├── it should clear the escrow of the token.
+         └── it should emit {Transfer} to the zero address.

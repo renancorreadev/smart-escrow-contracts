@@ -76,7 +76,10 @@
 | `TransferDisabled()` | qualquer `transfer`, `transferFrom` ou `approve` do BRL (D76) | BrlToken |
 | `NotEscrow(address caller)` | chamador não é escrow registrado | `BrlToken.mint`, `burn`; `ReceivableNFT.mint`, `burn` |
 | `ReceivableLocked(uint256 tokenId)` | transferência em `Disputed` ou na janela de 3 dias (D60) | `ReceivableNFT` (rotas de transferência) |
-| `RecipientNotVerified(address to)` | destino sem KYC (D26) | `ReceivableNFT` (rotas de transferência) |
+| `RecipientNotVerified(address to)` | destino sem KYC (D26, D104) | `ReceivableNFT` (mint e rotas de transferência) |
+| `EnforcedPause()` | `FACTORY.paused()` verdadeiro numa cessão; declarado na `IReceivableNFT` com o mesmo seletor do OpenZeppelin | `ReceivableNFT` (rotas de transferência) |
+| `InvalidAccount(address account)` | `factory` ou `identityRegistry` nulo no constructor; `accessManager` nulo no `initialize` | `ReceivableNFT` |
+| `ERC721InvalidSender(address(0))` (herdado) | segundo `mint` do mesmo `escrowId` | `ReceivableNFT.mint` |
 | `InvalidValidUntil(uint64 validUntil)` | validade no passado | `IdentityRegistry.setKyc` |
 | `InvalidAccount(address account)` | endereço nulo (também `factory` no constructor e `accessManager` no `initialize`, D162) | `IdentityRegistry.setKyc`, `revokeKyc`, `constructor`, `initialize` |
 | `EnforcedPause()` | `FACTORY.paused()` verdadeiro; declarado na `IIdentityRegistry` com o mesmo seletor do OpenZeppelin, porque o registry não herda `Pausable` | `IdentityRegistry.setKyc` |

@@ -83,11 +83,15 @@ slot + 2, conferidos por `test_Storage_UsesErc20Namespace`. `_allowances` (slot 
 
 ## ReceivableNFT: `smartescrow.storage.ReceivableNFT`
 
+Slot do namespace: `0xc21afa408d07e5ba7f8ecb3d01c4dfe117b2e59c5d6c6a7bde334eff3fefea00` (fórmula do ERC-7201,
+conferida por `test_Storage_UsesErc7201Namespace`).
+
 | Campo | Tipo | Inicial | Escrito por | Lido por |
 | --- | --- | --- | --- | --- |
-| `escrowOf` | `mapping(uint256 => address)` | vazio | `mint`, `burn` | `_update` (trava e KYC), `escrowOf` |
+| `escrowOf` | `mapping(uint256 => address)` | vazio | `mint` (grava), `burn` (apaga) | `_update` (trava), `burn` (dono do token), `escrowOf` |
 
-`FACTORY` e `IDENTITY_REGISTRY` imutáveis na implementação.
+`FACTORY` e `IDENTITY_REGISTRY` imutáveis na implementação. Storage herdado: `ERC721Upgradeable` (namespace
+`openzeppelin.storage.ERC721`), `AccessManagedUpgradeable` e `Initializable`.
 
 ## IdentityRegistry: `smartescrow.storage.IdentityRegistry`
 

@@ -37,6 +37,11 @@ contract ConstantsTest is BaseTest {
         assertLe(Constants.DEFAULT_SETTLEMENT_HOLD, Constants.MAX_SETTLEMENT_HOLD);
     }
 
+    function test_Constants_ReceivableMetadata() public pure {
+        assertEq(Constants.RECEIVABLE_NAME, "Smart Escrow Receivable", "OPEN-33");
+        assertEq(Constants.RECEIVABLE_SYMBOL, "SERCV", "OPEN-33");
+    }
+
     function test_Constants_AuditMaxBatchSize() public pure {
         assertEq(Constants.AUDIT_MAX_BATCH_SIZE, 1_000_000, "OPEN-32");
     }

@@ -16,6 +16,7 @@
 | `VERSION` | Escrow (implementação) | `uint16` | — | 1 na primeira implementação; +1 a cada upgrade | PROP-37 | constante por implementação |
 | `decimals()` | BrlToken | `uint8` | — | **6** | D83 (aprovado) | constante |
 | `name()`, `symbol()` | BrlToken | `string` | — | **"BRL"** | D80 (aprovado) | inicialização |
+| `name()`, `symbol()` | ReceivableNFT | `string` | — | "Smart Escrow Receivable", "SERCV" | OPEN-33 (proposto) | inicialização |
 | Domínio EIP-712 | EscrowFactory | — | — | name `"SmartEscrowFactory"`, version `"1"` | proposta | inicialização |
 | Atraso do timelock | TimelockController | `uint256` | segundos | **48 h** | D8, D41 (aprovado) | governável pelo próprio timelock |
 | Quórum do Safe | Safe | — | — | **2 de 3** | D9 (aprovado) | governável pelo Safe |
