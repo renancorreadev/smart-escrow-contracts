@@ -1,0 +1,28 @@
+Settings_EscrowFactory_Integration_Concrete_Test
+├── when set fee bps
+│  ├── when caller not timelock
+│  │  └── it should revert with {AccessManagedUnauthorized}.
+│  ├── when fee above max
+│  │  └── it should revert with {FeeAboveMax}.
+│  └── when fee within max
+│     ├── it should store the fee and emit {FeeUpdated}.
+│     └── it should not change open escrows.
+├── when set delivery asset allowed
+│  ├── when caller not timelock
+│  │  └── it should revert with {AccessManagedUnauthorized}.
+│  ├── when asset invalid
+│  │  └── it should revert with {InvalidAsset}.
+│  ├── when allowing with invalid standard
+│  │  └── it should revert with {InvalidStandard}.
+│  ├── when allowing with valid standard
+│  │  └── it should store the standard and emit {DeliveryAssetUpdated}.
+│  └── when removing
+│     └── it should store none and emit {DeliveryAssetUpdated}.
+└── when set settlement hold
+   ├── when caller not timelock
+   │  └── it should revert with {AccessManagedUnauthorized}.
+   ├── when hold out of bounds
+   │  └── it should revert with {InvalidSettlementHold}.
+   └── when hold within bounds
+      ├── it should store the hold and emit {SettlementHoldUpdated}.
+      └── it should not change open escrows.

@@ -1,7 +1,8 @@
 # EscrowFactory.setFeeBps e EscrowFactory.setDeliveryAssetAllowed
 
 - IDs: SC-ESCROWFACTORY-SETFEEBPS, SC-ESCROWFACTORY-SETDELIVERYASSETALLOWED
-- Status: PROPOSED
+- Status: IMPLEMENTED (issue #7; testes em `test/integration/concrete/escrow-factory/settings/`). Ao remover um ativo,
+  o argumento `standard` é ignorado e o contrato grava `None`; o evento sai com `None`
 - Referências: D17, D47, D63, D64, D69, D91; ADR 0007; T26, T27; I-C3
 - Diagramas: `set-fee.mmd`, `set-asset.mmd`
 - Chamador: o Timelock, em operação agendada pelo Safe, pública por 48 h e executada pelo Safe (D97).

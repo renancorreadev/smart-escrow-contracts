@@ -1,0 +1,14 @@
+RevokeVoucher_EscrowFactory_Integration_Concrete_Test
+├── when caller lacks terms approver role
+│  └── it should revert with {AccessManagedUnauthorized}.
+└── when caller has terms approver role
+   ├── given voucher used
+   │  └── it should revert with {VoucherAlreadyUsed}.
+   ├── given voucher revoked
+   │  └── it should revert with {VoucherIsRevoked}.
+   └── given voucher unused
+      ├── given system paused
+      │  └── it should revoke the voucher.
+      └── given system not paused
+         ├── it should mark the voucher as revoked.
+         └── it should emit {VoucherRevoked}.

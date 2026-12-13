@@ -1,4 +1,4 @@
-%% PROPOSED - EscrowFactory.setDeliveryAssetAllowed: allowlist de ativos de entrega, so via Timelock (D47, D63).
+%% IMPLEMENTED - EscrowFactory.setDeliveryAssetAllowed: allowlist de ativos de entrega, so via Timelock (D47, D63).
 flowchart TD
     A(["EscrowFactory.setDeliveryAssetAllowed(address asset, AssetStandard standard, bool allowed) - pelo Timelock"])
     A --> M01["MODIFIER: restricted (AccessManaged)"]

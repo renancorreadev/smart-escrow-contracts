@@ -76,6 +76,8 @@ interface IEscrowFactory {
     error InvalidImplementation(address implementation);
     /// @notice Settlement hold outside [MIN_SETTLEMENT_HOLD, MAX_SETTLEMENT_HOLD] (PROP-32).
     error InvalidSettlementHold(uint32 hold);
+    /// @notice Zero address given to the constructor or to `initialize`.
+    error InvalidAccount(address account);
 
     /// @notice Creates the deal of voucher `v` as a BeaconProxy via CREATE2 and initializes it in the same
     /// transaction.

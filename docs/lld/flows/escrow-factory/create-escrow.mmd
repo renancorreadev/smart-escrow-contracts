@@ -1,13 +1,13 @@
-%% PROPOSED - EscrowFactory.createEscrow. Nomes de erros, eventos e campos: catalogos/ (PROPOSED).
+%% IMPLEMENTED - EscrowFactory.createEscrow. Nomes de erros, eventos e campos: catalogos/.
 flowchart TD
     A(["EscrowFactory.createEscrow(Voucher calldata v, bytes calldata approverSig, bytes calldata sellerSig) returns (address escrow)"])
-    A --> M01["MODIFIER: whenNotPaused"]
+    A --> M02["MODIFIER: nonReentrant"]
+    M02 --> M01["MODIFIER: whenNotPaused"]
     M01 --> C00{"paused() == false?"}
     C00 -->|Nao| R00["REVERT: EnforcedPause()"]
-    C00 -->|Sim| M02["MODIFIER: nonReentrant"]
 
     subgraph Checks_do_voucher
-        M02 --> C01{"msg.sender == v.buyer?"}
+        C00 -->|Sim| C01{"msg.sender == v.buyer?"}
         C01 -->|Nao| R01["REVERT: NotBuyer(msg.sender)"]
         C01 -->|Sim| C02{"block.timestamp < v.voucherDeadline?"}
         C02 -->|Nao| R02["REVERT: VoucherExpired(v.voucherDeadline)"]

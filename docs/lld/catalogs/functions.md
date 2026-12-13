@@ -47,24 +47,26 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 
 | Assinatura | Vis. | Mut. | Chamador | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `initialize(address accessManager, address escrowImplementation, uint16 feeBps, uint32 settlementHold)` — cria o grupo 1 e nasce pausada (D118, D122) | external | nonpayable | deploy (uma vez) | — | `flows/deploy/` | PROPOSED |
-| `createEscrow(Voucher calldata v, bytes calldata approverSig, bytes calldata sellerSig) returns (address escrow)` | external | nonpayable | comprador (`msg.sender == v.buyer`) | B | `flows/escrow-factory/create-escrow` | PROPOSED |
-| `revokeVoucher(bytes32 escrowId)` | external | nonpayable | `TERMS_APPROVER` (D66) | L | `flows/escrow-factory/revoke-voucher` | PROPOSED |
-| `pause()` | external | nonpayable | `PAUSER` = Safe, sem atraso (D41, D68) | — | `flows/governance/pause` | PROPOSED |
-| `unpause()` | external | nonpayable | Timelock, com atraso (D41) | — | `flows/governance/unpause` | PROPOSED |
-| `setFeeBps(uint16 newFeeBps)` | external | nonpayable | Timelock; `newFeeBps <= MAX_FEE_BPS` (D69) | L | `flows/governance/set-fee` | PROPOSED |
-| `setDeliveryAssetAllowed(address asset, AssetStandard standard, bool allowed)` | external | nonpayable | Timelock (D47) | L | `flows/governance/set-asset` | PROPOSED |
-| `createGroup(address implementation) returns (uint32 groupId)` | external | nonpayable | Timelock (D122) | L | `flows/governance/escrow-groups` | PROPOSED |
-| `setActiveGroup(uint32 groupId)` | external | nonpayable | Timelock (D122) | L | `flows/governance/escrow-groups` | PROPOSED |
-| `setSettlementHold(uint32 newHold)` | external | nonpayable | Timelock (D133) | L | `flows/governance/set-settlement-hold` | PROPOSED |
-| `predictEscrowAddress(bytes32 escrowId, uint32 groupId) returns (address)` | external | view | qualquer | — | — | PROPOSED |
-| `isEscrow(address account) returns (bool)` — `groupOf[account] != 0` | external | view | qualquer (NFT, BRL, indexer) | — | — | PROPOSED |
-| `groupOf(address)` · `beaconOf(uint32)` · `activeGroupId()` · `settlementHold()` | external | view | qualquer (indexer: CREATE2 por grupo) | — | — | PROPOSED |
-| `voucherStatus(bytes32 escrowId) returns (uint8)` | external | view | qualquer | — | — | PROPOSED |
-| `hashVoucher(Voucher calldata v) returns (bytes32)` | external | view | backend (o mesmo digest do signer) | — | — | PROPOSED |
-| `paused() returns (bool)` · `feeBps() returns (uint16)` · `MAX_FEE_BPS() returns (uint16)` | external | view | qualquer | — | — | PROPOSED |
-| `upgradeToAndCall(address, bytes)` (herdada, UUPS) | external | payable | Timelock via `_authorizeUpgrade` | — | `flows/governance/upgrade` | PROPOSED |
-| `eip712Domain()` (herdada, ERC-5267) | external | view | qualquer | — | — | PROPOSED |
+| `constructor(address receivableNft, address identityRegistry, address brlToken, address timelock)` — imutáveis (PROP-22) e `_disableInitializers()` | — | — | deploy da implementação (n11) | — | `flows/deploy/` | IMPLEMENTED |
+| `initialize(address accessManager, address escrowImplementation, uint16 feeBps, uint32 settlementHold)` — cria o grupo 1 e nasce pausada (D118, D122) | external | nonpayable | deploy (uma vez) | — | `flows/deploy/` | IMPLEMENTED |
+| `createEscrow(Voucher calldata v, bytes calldata approverSig, bytes calldata sellerSig) returns (address escrow)` | external | nonpayable | comprador (`msg.sender == v.buyer`) | B | `flows/escrow-factory/create-escrow` | IMPLEMENTED |
+| `revokeVoucher(bytes32 escrowId)` | external | nonpayable | `TERMS_APPROVER` (D66) | L | `flows/escrow-factory/revoke-voucher` | IMPLEMENTED |
+| `pause()` | external | nonpayable | `PAUSER` = Safe, sem atraso (D41, D68) | — | `flows/governance/pause` | IMPLEMENTED |
+| `unpause()` | external | nonpayable | Timelock, com atraso (D41) | — | `flows/governance/unpause` | IMPLEMENTED |
+| `setFeeBps(uint16 newFeeBps)` | external | nonpayable | Timelock; `newFeeBps <= MAX_FEE_BPS` (D69) | L | `flows/governance/set-fee` | IMPLEMENTED |
+| `setDeliveryAssetAllowed(address asset, AssetStandard standard, bool allowed)` | external | nonpayable | Timelock (D47) | L | `flows/governance/set-asset` | IMPLEMENTED |
+| `createGroup(address implementation) returns (uint32 groupId)` | external | nonpayable | Timelock (D122) | L | `flows/governance/escrow-groups` | IMPLEMENTED |
+| `setActiveGroup(uint32 groupId)` | external | nonpayable | Timelock (D122) | L | `flows/governance/escrow-groups` | IMPLEMENTED |
+| `setSettlementHold(uint32 newHold)` | external | nonpayable | Timelock (D133) | L | `flows/governance/set-settlement-hold` | IMPLEMENTED |
+| `predictEscrowAddress(bytes32 escrowId, uint32 groupId) returns (address)` — reverte `UnknownGroup` para grupo inexistente | external | view | qualquer | — | — | IMPLEMENTED |
+| `isEscrow(address account) returns (bool)` — `groupOf[account] != 0` | external | view | qualquer (NFT, BRL, indexer) | — | — | IMPLEMENTED |
+| `groupOf(address)` · `beaconOf(uint32)` · `groupCount()` · `activeGroupId()` · `settlementHold()` · `deliveryAssets(address)` · `totalPausedDuration()` | external | view | qualquer (indexer: CREATE2 por grupo) | — | — | IMPLEMENTED |
+| `voucherStatus(bytes32 escrowId) returns (uint8)` | external | view | qualquer | — | — | IMPLEMENTED |
+| `hashVoucher(Voucher calldata v) returns (bytes32)` · `hashSellerAcceptance(bytes32 escrowId, bytes32 termsCommitment) returns (bytes32)` | external | view | backend (o mesmo digest do signer; vetor fixo em `eip712.md`) | — | — | IMPLEMENTED |
+| `VOUCHER_TYPEHASH()` · `SELLER_ACCEPTANCE_TYPEHASH()` · `RECEIVABLE_NFT()` · `IDENTITY_REGISTRY()` · `BRL_TOKEN()` · `TIMELOCK()` | external | view | qualquer | — | — | IMPLEMENTED |
+| `paused() returns (bool)` · `feeBps() returns (uint16)` · `MAX_FEE_BPS() returns (uint16)` | external | view | qualquer | — | — | IMPLEMENTED |
+| `upgradeToAndCall(address, bytes)` (herdada, UUPS) | external | payable | Timelock via `_authorizeUpgrade` | — | `flows/governance/upgrade` | IMPLEMENTED |
+| `eip712Domain()` (herdada, ERC-5267) | external | view | qualquer | — | — | IMPLEMENTED |
 
 ## Escrow (implementação do Beacon; uma instância por negociação, D20)
 

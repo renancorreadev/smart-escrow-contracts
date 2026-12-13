@@ -1,7 +1,9 @@
 # EscrowFactory.pause e EscrowFactory.unpause
 
 - IDs: SC-ESCROWFACTORY-PAUSE, SC-ESCROWFACTORY-UNPAUSE
-- Status: PROPOSED
+- Status: IMPLEMENTED (issue #7; testes em `test/integration/concrete/escrow-factory/{pause,unpause}/`). A factory
+  nasce pausada (D118): `initialize` grava `pausedAt` e pausa; o tempo até o primeiro `unpause` também entra em
+  `accumulatedPause`, sem efeito prático, porque nenhuma negociação existe antes
 - Referências: D41, D55, D68, D91, D94, D97; ADR 0007; T16; I-C13
 - Diagramas: `pause.mmd`, `unpause.mmd`
 - Assinaturas: `function pause() external restricted` · `function unpause() external restricted`

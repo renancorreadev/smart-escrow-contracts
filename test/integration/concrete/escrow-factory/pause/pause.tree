@@ -1,0 +1,10 @@
+Pause_EscrowFactory_Integration_Concrete_Test
+├── when caller lacks pauser role
+│  └── it should revert with {AccessManagedUnauthorized}.
+└── when caller has pauser role
+   ├── given system paused
+   │  └── it should revert with {EnforcedPause}.
+   └── given system not paused
+      ├── it should pause the system immediately.
+      ├── it should start counting the paused time.
+      └── it should emit {Paused}.

@@ -1,7 +1,7 @@
 # EscrowFactory.revokeVoucher
 
 - ID: SC-ESCROWFACTORY-REVOKEVOUCHER
-- Status: PROPOSED
+- Status: IMPLEMENTED (issue #7; testes em `test/integration/concrete/escrow-factory/revoke-voucher/`)
 - Referências: D52, D61, D66, D91; ADR 0001; T23
 - Diagrama: `revoke-voucher.mmd`
 - Responsabilidade: impedir que uma negociação cancelada na API (D52) seja criada on-chain com um voucher já emitido.

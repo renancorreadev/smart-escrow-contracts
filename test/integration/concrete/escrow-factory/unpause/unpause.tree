@@ -1,0 +1,10 @@
+Unpause_EscrowFactory_Integration_Concrete_Test
+├── when caller not timelock
+│  └── it should revert with {AccessManagedUnauthorized}.
+└── when caller is timelock
+   ├── given system not paused
+   │  └── it should revert with {ExpectedPause}.
+   └── given system paused
+      ├── it should lift the pause.
+      ├── it should add the paused time to the total.
+      └── it should emit {Unpaused}.

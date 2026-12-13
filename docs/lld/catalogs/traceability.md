@@ -6,6 +6,30 @@
 
 ## Criação e inicialização
 
+**`createEscrow` implementado (issue #7).** Os nomes previstos abaixo foram consolidados em um teste por ramo da árvore
+`test/integration/concrete/escrow-factory/create-escrow/createEscrow.tree`; cada teste cobre todas as variantes do
+erro daquele nó:
+
+| Previsto | Implementado |
+| --- | --- |
+| `test_RevertWhen_FrontRunnerUsesVoucher` | `test_RevertWhen_CallerNotBuyer` |
+| `test_RevertWhen_VoucherExpired` | `test_RevertWhen_VoucherExpired` (no próprio `voucherDeadline`) |
+| `test_RevertWhen_VoucherReused`, `test_RevertWhen_VoucherRevoked` | `test_RevertGiven_VoucherUsed`, `test_RevertGiven_VoucherRevoked`, `invariant_ForbiddenCreationsNeverSucceed` |
+| `test_RevertWhen_ArbiterIsParty`, `test_RevertWhen_BuyerIsSeller` | `test_RevertWhen_PartiesInvalid` (cinco variantes) |
+| `testFuzz_RevertWhen_AmountNotCentMultiple` | `testFuzz_CreateEscrow_PaymentAmountRule`, `test_RevertWhen_PaymentAmountInvalid`, `test_RevertWhen_OffChainDeliveryAmountInvalid`, `test_CreateEscrow_PaymentOfOneCent` |
+| `test_RevertWhen_DeadlineBeforeVoucherDeadline` | `test_RevertWhen_DeadlineNotAfterVoucherDeadline` |
+| `test_RevertWhen_DeliveryAssetNotAllowed` | `test_RevertWhen_OnChainDeliveryAssetNotAllowed`, `test_RevertWhen_OffChainDeliveryHasAnAsset`, `test_RevertWhen_OnChainErc20DeliveryAmountZero` |
+| `test_RevertWhen_VoucherReplayedOnOtherChain`, `test_RevertWhen_ApproverRevoked` | `test_RevertWhen_VoucherReplayedOnOtherChain`, `test_RevertWhen_VoucherReplayedOnOtherFactory`, `test_RevertWhen_ApproverSignatureInvalid` (sem papel, com atraso, malformada, campo alterado), `test_RevertWhen_ApproverSignatureHighS` |
+| `test_RevertWhen_SellerDidNotAccept` | `test_RevertWhen_SellerSignatureInvalid`, `test_WhenSellerIsASmartAccount`, `test_Reentrancy_SellerAccountCannotReenter` |
+| `test_RevertWhen_ArbiterWithoutRole` | `test_RevertWhen_ArbiterNotAuthorized` (sem papel e com atraso) |
+| `test_RevertWhen_PartyWithoutKyc` | `test_RevertWhen_APartyNotVerified` (comprador e vendedor isolados) |
+| `testFuzz_CreateEscrow_AddressMatchesPrediction(PerGroup)` | `testFuzz_CreateEscrow_AddressMatchesPredictionPerGroup`, `invariant_DealsStayRegisteredInTheirGroup` |
+| `test_CreateEscrow_MintsReceivableToSeller` | `test_WhenDeliveryOffChain` (com o mock do Escrow, que faz o mint) |
+| `test_RevertWhen_VoucherForInactiveGroup` | `test_RevertWhen_GroupNotActive` |
+| `test_SettlementHoldChange_DoesNotAffectOpenEscrow` | `test_WhenHoldWithinBounds_OpenEscrowsKeepTheirHold` |
+
+As linhas do `Escrow.initialize` (ADR 0002, D92) ficam com a #8.
+
 | Requisito | Função | Caminho (nó) | Resultado esperado | Teste previsto | Invariante / ameaça |
 | --- | --- | --- | --- | --- | --- |
 | D46 | `createEscrow` | C01 = Não | `NotBuyer` | `test_RevertWhen_FrontRunnerUsesVoucher` | T24 |
@@ -101,6 +125,18 @@
 | D122, PROP-36 | `createGroup` | I02 | beacon com dono Timelock; implementação desta factory | `test_CreateGroup_DeploysBeaconOwnedByTimelock`, `test_RevertWhen_CreateGroupWithForeignImplementation` | T30 |
 | D122 | `setActiveGroup` | C03, C04 = Não | `UnknownGroup`, `GroupAlreadyActive` | `test_RevertWhen_SetActiveGroupUnknown` | — |
 | PROP-32 | `setSettlementHold` | C01 = Não | `InvalidSettlementHold` | `test_RevertWhen_SettlementHoldOutOfBounds` | — |
+
+**Governança da factory implementada (issue #7):** `test_Pause_ByPauserImmediately` → `pause.t.sol:test_GivenSystemNotPaused`;
+`test_Unpause_OnlyThroughTimelock` → `unpause.t.sol:test_RevertWhen_CallerNotTimelock`;
+`test_Unpause_AccumulatesPausedTime` → `unpause.t.sol:test_GivenSystemPaused`; `test_RevertWhen_FeeAboveMax`,
+`test_FeeChange_DoesNotAffectOpenEscrow` (`test_WhenFeeWithinMax_OpenEscrowsKeepTheirFee`),
+`test_RevertWhen_AllowBrlAsDelivery` (`test_RevertWhen_AssetInvalid`), `test_RevertWhen_SettlementHoldOutOfBounds`
+(`test_RevertWhen_HoldOutOfBounds`) em `settings.t.sol`; `test_RevertWhen_BeaconUpgradeNotTimelock`,
+`test_UpgradeGroup_DoesNotAffectOtherGroups` (`test_WhenGroupExistsAndIsNotActive`),
+`test_CreateGroup_DeploysBeaconOwnedByTimelock` (`test_WhenImplementationValid`),
+`test_RevertWhen_CreateGroupWithForeignImplementation` (`test_RevertWhen_ImplementationInvalid`) e
+`test_RevertWhen_SetActiveGroupUnknown` (`test_RevertWhen_GroupUnknown`) em `groups.t.sol`. As linhas do
+`AccessManager` (D101) e do deploy (D93, D96, D118) ficam com a #12.
 | D118 | `deploy` | C06 | factory pausada até a verificação | `test_Deploy_FactoryStartsPaused` | T49 |
 | D102 | `upgrade` (UUPS) | I08 falha | upgrade inteiro reverte | `test_Upgrade_RevertsWhenReinitializerFails` | — |
 | D72 | upgrade | storage layout | layout compatível | checagem de layout no CI | — |

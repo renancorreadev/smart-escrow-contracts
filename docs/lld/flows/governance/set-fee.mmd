@@ -1,4 +1,4 @@
-%% PROPOSED - EscrowFactory.setFeeBps: so via Timelock, com teto fixo de 100 bps (D17, D64, D69).
+%% IMPLEMENTED - EscrowFactory.setFeeBps: so via Timelock, com teto fixo de 100 bps (D17, D64, D69).
 flowchart TD
     A(["EscrowFactory.setFeeBps(uint16 newFeeBps) - chamado pelo Timelock apos 48 h"])
     A --> M01["MODIFIER: restricted (AccessManaged)"]

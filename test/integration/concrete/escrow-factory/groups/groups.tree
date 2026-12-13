@@ -1,0 +1,23 @@
+Groups_EscrowFactory_Integration_Concrete_Test
+├── when create group
+│  ├── when caller not timelock
+│  │  └── it should revert with {AccessManagedUnauthorized}.
+│  ├── when implementation invalid
+│  │  └── it should revert with {InvalidImplementation}.
+│  └── when implementation valid
+│     ├── it should create a beacon owned by the timelock.
+│     ├── it should increment the group id.
+│     └── it should emit {GroupCreated}.
+├── when beacon upgrade not timelock
+│  └── it should revert with {OwnableUnauthorizedAccount}.
+└── when set active group
+   ├── when caller not timelock
+   │  └── it should revert with {AccessManagedUnauthorized}.
+   ├── when group unknown
+   │  └── it should revert with {UnknownGroup}.
+   ├── when group already active
+   │  └── it should revert with {GroupAlreadyActive}.
+   └── when group exists and is not active
+      ├── it should create new escrows in the new group.
+      ├── it should keep old escrows in their group.
+      └── it should emit {ActiveGroupChanged}.
