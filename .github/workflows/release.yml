@@ -1,0 +1,109 @@
+# Release of smart-escrow-contracts straight from the pipeline (D165, replaces release-please and closes P35; ADR 0022).
+#
+# On every push to main (each squash merge of a pull request), scripts/release/release.py reads the Conventional
+# Commits subjects since the last vX.Y.Z tag. A feat, fix or breaking change releases; docs, chore, ci and test do not.
+# The job then, in this order:
+#   1. builds and packs the ABI package (npm and Maven) from the compiled contracts;
+#   2. publishes it to GitHub Packages: npm @renancorreadev/smart-escrow-contracts-abi (dist-tag `latest`) and Maven
+#      br.com.smartescrow:contracts-abi;
+#   3. attests the build provenance of both files (Sigstore, linked to this commit);
+#   4. creates the tag and the GitHub Release with the notes and both files attached.
+# Everything runs in this single job with the default GITHUB_TOKEN: a tag created by that token would not trigger
+# another workflow, so publication cannot live in a separate tag-triggered workflow. The pull request gates already
+# ran before the merge (required checks on main), so this job does not repeat them.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # tag and GitHub Release
+      packages: write # GitHub Packages (npm and Maven)
+      id-token: write # Sigstore signature of the provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+
+      - name: next version
+        id: version
+        run: |
+          version=$(python3 scripts/release/release.py next-version --notes notes.md)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -z "$version" ]; then
+            echo "### Sem release: nenhum feat, fix ou mudança incompatível desde a última tag" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Release $version" >> "$GITHUB_STEP_SUMMARY"
+            cat notes.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        if: steps.version.outputs.version != ''
+        with:
+          version: v1.10.1
+
+      - name: build and pack the ABI package
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          forge build
+          python3 scripts/release/release.py package --version "$VERSION" --out dist
+          (cd dist/npm && npm pack --pack-destination ..)
+          ls -l dist
+
+      - name: publish to GitHub Packages (npm)
+        if: steps.version.outputs.version != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s\n' "@renancorreadev:registry=https://npm.pkg.github.com" \
+            "//npm.pkg.github.com/:_authToken=\${NODE_AUTH_TOKEN}" > dist/npm/.npmrc
+          cd dist/npm && npm publish
+
+      - name: publish to GitHub Packages (Maven)
+        if: steps.version.outputs.version != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          printf '%s\n' '<settings><servers><server><id>github</id>' \
+            '<username>${env.GITHUB_ACTOR}</username><password>${env.GITHUB_TOKEN}</password>' \
+            '</server></servers></settings>' > dist/settings.xml
+          v="${VERSION#v}"
+          mvn -B -s dist/settings.xml org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file \
+            -Durl="https://maven.pkg.github.com/$REPOSITORY" -DrepositoryId=github \
+            -Dfile="dist/maven/contracts-abi-$v.jar" -DpomFile="dist/maven/contracts-abi-$v.pom"
+
+      - name: attest build provenance
+        if: steps.version.outputs.version != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tgz
+            dist/maven/*.jar
+
+      - name: tag and GitHub Release
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md \
+            dist/*.tgz dist/maven/*.jar dist/maven/*.pom

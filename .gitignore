@@ -13,3 +13,8 @@ broadcast/*/1337/
 
 # Report written by the diagram validator on every run (CI job "documentacao")
 docs/validation/
+
+# ABI package and release notes built by scripts/release/release.py
+dist/
+notes.md
+__pycache__/

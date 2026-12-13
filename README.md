@@ -30,21 +30,52 @@ rm -rf out/build-info && forge build --build-info --force && slither . --ignore-
 O CI (`.github/workflows/ci.yml`) chama os workflows reutilizáveis do `smart-escrow`, fixados por SHA:
 - segurança: gitleaks no histórico e semgrep;
 - contratos: fmt, lint, build com tamanhos, testes, cobertura e Slither;
-- documentação: validação dos diagramas de `docs/`.
+- documentação: validação dos diagramas de `docs/`;
+- ABI: compatibilidade com a última release (só em pull request).
 
-O summary de cada execução mostra o resultado de cada gate, e os achados aparecem no diff do pull request. A
-`main` é protegida: pull request aprovado pelo outro code owner e checks verdes.
+Os resultados ficam no **Summary** de cada execução (Actions → execução → Summary), em tabelas por gate; o log do
+passo só mostra detalhes quando algo falha. Os achados aparecem no diff do pull request. A `main` é protegida: pull
+request aprovado pelo outro code owner e checks verdes.
 
-## Fluxo
+## Fluxo e versões
 
 Trunk-based com squash; título do PR em Conventional Commits (`feat(escrow): …`, `fix(abi)!: …`), conferido no
-CI. A versão (`vX.Y.Z`) e o `CHANGELOG.md` saem do release-please. Detalhes em
-`docs/engineering/git-workflow.md` do `smart-escrow` (ADR 0023).
+CI. Detalhes em `docs/engineering/git-workflow.md` do `smart-escrow` (ADR 0023).
+
+**Release direto pela esteira** (`.github/workflows/release.yml`, D165). A cada merge na `main`,
+`scripts/release/release.py` lê os títulos desde a última tag:
+
+| Título | Antes da 1.0.0 | A partir da 1.0.0 |
+| --- | --- | --- |
+| `fix(...)` | `0.4.0` → `0.4.1` | `1.4.0` → `1.4.1` |
+| `feat(...)` | `0.4.1` → `0.5.0` | `1.4.1` → `1.5.0` |
+| `feat(...)!` ou `BREAKING CHANGE:` no corpo | `0.5.0` → `0.6.0` | `1.5.0` → `2.0.0` |
+| `docs`, `chore`, `ci`, `test`, `refactor` | sem release | sem release |
+
+Com versão nova, o mesmo job publica o pacote de ABIs, atesta a proveniência e cria a tag e a Release no GitHub, com
+as notas agrupadas (funcionalidades, correções, mudanças incompatíveis).
 
 ## ABI para os serviços
 
-Os serviços não leem este repositório. A cada tag `vX.Y.Z`, o CI publica no registro de pacotes:
-- o ABI versionado: ABIs, seletores, eventos e erros;
-- os endereços por rede.
+Os serviços não leem este repositório: consomem o pacote publicado em cada release no GitHub Packages (ADR 0022).
 
-Mudança incompatível de ABI é versão major (D143, ADR 0022).
+| Registro | Coordenada | Conteúdo |
+| --- | --- | --- |
+| npm | `@renancorreadev/smart-escrow-contracts-abi` | `abi/<Contrato>.json` (ABI, seletores de funções, tópicos de eventos, seletores de erros), `index.js` e `index.d.ts` com os ABIs tipados para viem, `manifest.json` com versão e commit |
+| Maven | `br.com.smartescrow:contracts-abi` | os mesmos JSON em `smartescrow/abi/` no classpath |
+
+```bash
+# npm (ferramentas TypeScript): o GitHub Packages exige autenticação até para leitura
+echo "@renancorreadev:registry=https://npm.pkg.github.com" >> .npmrc
+npm install @renancorreadev/smart-escrow-contracts-abi@latest   # sempre a última
+npm install @renancorreadev/smart-escrow-contracts-abi@0.1.0    # versão fixa
+```
+
+```typescript
+import { EscrowAbi } from "@renancorreadev/smart-escrow-contracts-abi";
+```
+
+Serviços em produção fixam a versão exata; `@latest` serve para ferramentas e ambientes de desenvolvimento. Mudança
+incompatível de ABI precisa vir declarada no título do PR (`!`): o job `abi` do CI compara o ABI do PR com o da
+última release e falha se a quebra não estiver declarada. Os endereços por rede (`deployments-<chainId>`) entram com
+o deploy (#12).

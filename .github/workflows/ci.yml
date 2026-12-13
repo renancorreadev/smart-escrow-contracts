@@ -4,7 +4,7 @@
 #
 # Required checks on main (.github/branch-protection.json): "titulo do PR / conventional commits",
 # "seguranca / gitleaks", "seguranca / semgrep" and "contratos / foundry (...)". The job names below are part of
-# those check names: do not rename them without updating the protection.
+# those check names: do not rename them without updating the protection. Releases: .github/workflows/release.yml.
 name: ci
 
 on:
@@ -36,6 +36,50 @@ jobs:
     uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@994712006cc330ec9d8b095749338336691e55bd
     with:
       ci-ref: 994712006cc330ec9d8b095749338336691e55bd
+
+  # ABI compatibility with the last release (ADR 0022, D165): a function, event or error removed or changed is a
+  # breaking change for the services, and must be declared in the pull request title with "!" (or with
+  # "BREAKING CHANGE:" in the body), so the release bumps the version accordingly. Skipped until the first release.
+  abi:
+    name: abi
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.10.1
+      - name: compatibilidade com a ultima release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          tag=$(git tag --list 'v*' --sort=-v:refname | head -1)
+          if [ -z "$tag" ]; then
+            echo "### ABI: nenhuma release anterior, nada a comparar" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mkdir -p base && gh release download "$tag" --pattern '*.tgz' --dir base
+          tar -xzf base/*.tgz -C base
+          forge build
+          python3 scripts/release/release.py package --version 0.0.0 --out head
+          if python3 scripts/release/release.py abi-diff --base base/package/abi --head head/npm/abi > diff.txt; then
+            echo "### ABI: compatível com $tag" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          { echo "### ABI: mudanças incompatíveis em relação a $tag"; echo; sed 's/^/- /' diff.txt; } >> "$GITHUB_STEP_SUMMARY"
+          if printf '%s' "$TITLE" | grep -Eq '^[a-z]+(\([^)]*\))?!: ' || printf '%s' "$BODY" | grep -q 'BREAKING CHANGE:'; then
+            echo "Mudança incompatível declarada no PR: a release vai subir a versão de acordo." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          while read -r line; do echo "::error title=ABI incompatível::$line"; done < diff.txt
+          echo "::error::Declare a quebra no título do PR com '!' (ex.: feat(escrow)!: ...) ou com 'BREAKING CHANGE:' no corpo."
+          exit 1
 
   # Diagrams of docs/ (LLD flows and catalogs), with the same local validator the smart-escrow uses (D164).
   docs:
