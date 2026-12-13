@@ -17,9 +17,12 @@ abstract contract Escrow_Base_Test is EscrowFactory_Base_Test {
     address internal brlMinter;
     address internal attestor;
     address internal settler;
+    address internal paymentReverser;
 
     bytes32 internal constant PIX_REF = keccak256("pix-ref");
     bytes32 internal constant EVIDENCE = keccak256("evidence");
+    bytes32 internal constant REASON = keccak256("reason");
+    bytes32 internal constant REVERSAL = keccak256("med-order");
     uint256 internal constant NFT_ID = 7;
 
     function setUp() public virtual override {
@@ -27,9 +30,11 @@ abstract contract Escrow_Base_Test is EscrowFactory_Base_Test {
         brlMinter = makeAddr("brlMinter");
         attestor = makeAddr("attestor");
         settler = makeAddr("settler");
+        paymentReverser = makeAddr("paymentReverser");
         _grantRole(Roles.BRL_MINTER, brlMinter);
         _grantRole(Roles.ATTESTOR, attestor);
         _grantRole(Roles.SETTLER, settler);
+        _grantRole(Roles.PAYMENT_REVERSER, paymentReverser);
 
         escrowImpl = new Escrow(
             address(escrowFactory), address(accessManager), address(brl), address(nft), address(registry), timelock
@@ -101,6 +106,18 @@ abstract contract Escrow_Base_Test is EscrowFactory_Base_Test {
         escrow = _createDeal(_offChainVoucher());
         _fund(escrow);
         _attest(escrow);
+    }
+
+    /// @dev `by` (buyer or seller) opens a dispute.
+    function _openDispute(Escrow escrow, address by) internal {
+        vm.prank(by);
+        escrow.openDispute(REASON);
+    }
+
+    /// @dev Creates a deal from `v` with a distinct id.
+    function _createWithId(Voucher memory v, string memory id) internal returns (Escrow) {
+        v.escrowId = keccak256(bytes(id));
+        return _createDeal(v);
     }
 
     /// @dev Moves the clock to the end of the settlement hold of `escrow`.

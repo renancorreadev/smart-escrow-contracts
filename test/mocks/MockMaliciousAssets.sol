@@ -27,6 +27,30 @@ contract MockFeeOnTransferToken is ERC20 {
     }
 }
 
+/// @title ERC-20 with a blocklist
+/// @notice Any transfer from or to a blocked account reverts, like a regulated or sanctioned token (D99, D105).
+contract MockBlocklistToken is ERC20 {
+    error Blocked(address account);
+
+    mapping(address account => bool blocked) public isBlocked;
+
+    constructor() ERC20("Blocklist Token", "BLK") {}
+
+    function mint(address to, uint256 amount) external {
+        _mint(to, amount);
+    }
+
+    function setBlocked(address account, bool blocked) external {
+        isBlocked[account] = blocked;
+    }
+
+    function _update(address from, address to, uint256 value) internal override {
+        if (isBlocked[from]) revert Blocked(from);
+        if (isBlocked[to]) revert Blocked(to);
+        super._update(from, to, value);
+    }
+}
+
 /// @title ERC-721 that lies about transfers
 /// @notice `transferFrom` succeeds without moving the token, so only an ownerOf check catches it (D98).
 contract MockLyingNft is ERC721 {

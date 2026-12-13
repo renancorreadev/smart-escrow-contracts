@@ -1,7 +1,7 @@
 # Escrow.reassignArbiter
 
 - ID: SC-ESCROW-REASSIGNARBITER
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #9); revisão em `../../../security/reviews/2026-12-13-escrow-dispute-refund.md`
 - Referências: D41, D56, D67, D71, D91, D92, D95, D97; ADR 0007
 - Diagrama: `reassign-arbiter.mmd`
 - Responsabilidade: trocar o árbitro de uma disputa aberta quando o original foi revogado, sem reiniciar o prazo.

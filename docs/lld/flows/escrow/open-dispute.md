@@ -1,7 +1,7 @@
 # Escrow.openDispute
 
 - ID: SC-ESCROW-OPENDISPUTE
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #9); revisão em `../../../security/reviews/2026-12-13-escrow-dispute-refund.md`
 - Referências: D14, D43, D60, D91, D92, D94, D98; ADR 0008; T28; I-C7
 - Diagrama: `open-dispute.mmd`
 - Responsabilidade: levar a negociação para arbitragem e travar o recebível.

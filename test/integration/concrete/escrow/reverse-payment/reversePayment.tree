@@ -1,0 +1,22 @@
+ReversePayment_Escrow_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── when caller lacks payment reverser role
+   │  └── it should revert with {Unauthorized}.
+   ├── when payment reverser has an execution delay
+   │  └── it should revert with {RoleHasExecutionDelay}.
+   └── when caller has role
+      ├── given state settled or payment held
+      │  └── it should revert with {InvalidState}.
+      └── given state active, ready or disputed
+         ├── given payment not funded
+         │  └── it should revert with {PaymentNotFunded}.
+         └── given payment funded
+            ├── when commitment empty
+            │  └── it should revert with {EmptyCommitment}.
+            └── when commitment not empty
+               ├── it should emit {PaymentReversed} then {Refunded} with reason PaymentReversed.
+               ├── it should burn the BRL and the receivable.
+               ├── it should move to Refunded from each open state.
+               └── it should leave an on-chain delivery pending for the seller.

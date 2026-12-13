@@ -1,4 +1,4 @@
-%% PROPOSED - Escrow.reversePayment: desfaz uma negociacao nao liquidada quando o Pix de entrada sofre MED (D135).
+%% IMPLEMENTED - Escrow.reversePayment: desfaz uma negociacao nao liquidada quando o Pix de entrada sofre MED (D135).
 %% Fronteira de confianca: o signer so assina com ordem de reversao do banco sobre o mesmo pixId e maker-checker (I-O19).
 flowchart TD
     A(["Escrow.reversePayment(bytes32 reversalCommitment)"])

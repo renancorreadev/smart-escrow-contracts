@@ -121,6 +121,36 @@ As linhas do `Escrow.initialize` (ADR 0002, D92) ficam com a #8.
 | D100 | `refund` | V01 | `paidAmount = 0` sem BRL | `test_Refund_ReportsZeroWhenNeverFunded` | I-O14 |
 | D99 | `withdrawReturnedDelivery` | falha do token | devolução continua pendente | `test_Withdraw_StaysPendingWhenTokenReverts` | — |
 
+**Disputa e reembolso implementados (issue #9).** Testes em `test/integration/concrete/escrow/{open-dispute,
+resolve-dispute,reassign-arbiter,reverse-payment,refund,withdraw-returned-delivery}/`, um por folha:
+
+| Previsto | Implementado |
+| --- | --- |
+| `test_RevertWhen_DisputeAfterDeadlineInActive` | `openDispute.t.sol:test_RevertGiven_StateActiveAtOrAfterDeadline` |
+| `test_RevertWhen_DisputeByHolder` | `openDispute.t.sol:test_RevertWhen_CallerNotAParty` |
+| `test_Receivable_LockedDuringDispute` | `openDispute.t.sol:test_WhenReasonNotEmpty` (cessão revertendo com `ReceivableLocked` no NFT real) |
+| `test_RevertWhen_RevokedArbiterResolves` | `resolveDispute.t.sol:test_RevertWhen_ArbiterLostTheRole` |
+| `test_RevertWhen_ResolveAfterArbitrationPeriod`; `test_ArbitrationDeadline_ExtendedByPause` | `resolveDispute.t.sol:test_RevertWhen_ArbitrationPeriodOver`; `refund.t.sol:test_GivenAPauseDuringTheArbitration` |
+| `test_RevertWhen_DeliveryDecisionWithoutPayment` | `resolveDispute.t.sol:test_RevertGiven_PaymentNotFunded` |
+| `test_RevertWhen_DeliveryDecisionWithoutOnChainAsset` | `resolveDispute.t.sol:test_RevertGiven_OnChainDeliveryNotDeposited` |
+| `test_RevertWhen_DeliveryDecisionDuringHold` | `resolveDispute.t.sol:test_RevertGiven_SettlementHoldRunning` |
+| `test_RevertWhen_ReversePaymentSettled`, `…Held` | `reversePayment.t.sol:test_RevertGiven_StateSettledOrPaymentHeld` |
+| `test_RevertWhen_ReversePaymentNotFunded` | `test_RevertGiven_PaymentNotFunded` |
+| `test_RevertWhen_ReversePaymentByStranger`, `…WithDelayedRole` | `test_RevertWhen_CallerLacksPaymentReverserRole`, `test_RevertWhen_PaymentReverserHasAnExecutionDelay` |
+| `test_RevertWhen_ReversePaymentPaused` | `reversePayment.t.sol:test_RevertGiven_SystemPaused` |
+| `test_ReversePayment_FromEachOpenState` | `test_WhenCommitmentNotEmpty_FromEachOpenState` (Active, Ready, Disputed e Ready depois da carência) |
+| `test_Receivable_LockedDuringHold` | `Escrow.t.sol:testFuzz_ReceivableLockWindow` (#8) |
+| `test_ReassignArbiter_DoesNotResetDeadline` | `reassignArbiter.t.sol:test_WhenReplacementValid` |
+| `test_RevertWhen_RefundBeforeDeadline` | `refund.t.sol:test_RevertWhen_BeforeDeadline` |
+| `test_RevertWhen_RefundInReady` | `refund.t.sol:test_RevertGiven_StateNeitherActiveNorDisputed` |
+| `test_Refund_WorksWhilePaused` | `refund.t.sol:test_GivenSystemPaused` |
+| `test_Refund_SucceedsWhenDeliveryTokenBlocksSeller` | `refund.t.sol:test_GivenDeliveryTokenBlocksTheSeller` |
+| `test_Refund_ReportsZeroWhenNeverFunded` | `refund.t.sol:test_GivenPaymentNeverFunded` |
+| `test_Withdraw_StaysPendingWhenTokenReverts` | `withdrawReturnedDelivery.t.sol:test_GivenTokenRejectsTheTransfer` (também cobre o vendedor bloqueado e a nova tentativa) |
+| (novo, L-01 da #8) | `resolveDispute.t.sol:test_GivenDeliveryTokenBlocksTheBuyer`: `settle` reverte, disputa com `Refund` resolve, vendedor retira |
+
+As invariantes do núcleo com handler que mistura todos os caminhos (I-C4, I-C5, I-C13, I-C16, I-C18) ficam com a #10.
+
 ## Satélites e governança
 
 | Requisito | Função | Caminho (nó) | Resultado esperado | Teste previsto | Invariante / ameaça |

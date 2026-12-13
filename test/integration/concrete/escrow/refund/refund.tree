@@ -1,0 +1,23 @@
+Refund_Escrow_Integration_Concrete_Test
+├── given state neither active nor disputed
+│  └── it should revert with {InvalidState}.
+├── given state active
+│  ├── when before deadline
+│  │  └── it should revert with {DeadlineNotReached}.
+│  └── when at or after deadline
+│     ├── given payment funded
+│     │  ├── it should burn the BRL and report the amount paid.
+│     │  └── it should emit {Refunded} with reason DeadlinePassed.
+│     ├── given payment never funded
+│     │  └── it should report zero paid.
+│     ├── given system paused
+│     │  └── it should refund anyway.
+│     └── given delivery token blocks the seller
+│        └── it should refund anyway, leaving the return pending.
+└── given state disputed
+   ├── when before arbitration end
+   │  └── it should revert with {ArbitrationPeriodActive}.
+   └── when at or after arbitration end
+      ├── it should emit {Refunded} with reason ArbitrationExpired.
+      └── given a pause during the arbitration
+         └── it should push the end by the paused time.

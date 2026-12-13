@@ -1,7 +1,7 @@
 # Escrow.reversePayment
 
 - ID: SC-ESCROW-REVERSEPAYMENT
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #9); revisão em `../../../security/reviews/2026-12-13-escrow-dispute-refund.md`
 - Referências: D113, D133, D135; ADR 0016; T50, T53; I-C4, I-C5, I-C16, I-C17, I-C18, I-O19
 - Diagrama: `reverse-payment.mmd`
 - Responsabilidade: desfazer **uma** negociação ainda não liquidada quando o Pix que a financiou é devolvido por
