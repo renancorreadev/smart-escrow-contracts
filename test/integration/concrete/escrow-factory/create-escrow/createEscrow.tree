@@ -1,0 +1,56 @@
+CreateEscrow_EscrowFactory_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── when caller not buyer
+   │  └── it should revert with {NotBuyer}.
+   └── when caller is buyer
+      ├── when voucher expired
+      │  └── it should revert with {VoucherExpired}.
+      └── when voucher not expired
+         ├── given voucher used
+         │  └── it should revert with {VoucherAlreadyUsed}.
+         ├── given voucher revoked
+         │  └── it should revert with {VoucherIsRevoked}.
+         └── given voucher unused
+            ├── when parties invalid
+            │  └── it should revert with {InvalidParties}.
+            ├── when payment amount invalid
+            │  └── it should revert with {InvalidAmount}.
+            ├── when deadline not after voucher deadline
+            │  └── it should revert with {InvalidDeadline}.
+            ├── when group not active
+            │  └── it should revert with {GroupNotActive}.
+            ├── when on chain delivery asset not allowed
+            │  └── it should revert with {DeliveryAssetNotAllowed}.
+            ├── when on chain erc20 delivery amount zero
+            │  └── it should revert with {InvalidAmount}.
+            ├── when off chain delivery has an asset
+            │  └── it should revert with {DeliveryAssetNotAllowed}.
+            ├── when off chain delivery amount invalid
+            │  └── it should revert with {InvalidAmount}.
+            └── when content valid
+               ├── when approver signature invalid
+               │  └── it should revert with {InvalidApproverSignature}.
+               ├── when seller signature invalid
+               │  └── it should revert with {InvalidSellerSignature}.
+               └── when signatures valid
+                  ├── when arbiter not authorized
+                  │  └── it should revert with {ArbiterNotAuthorized}.
+                  └── when arbiter authorized
+                     ├── when a party not verified
+                     │  └── it should revert with {PartyNotVerified}.
+                     └── when parties verified
+                        ├── when delivery off chain
+                        │  ├── it should create the escrow at the predicted address.
+                        │  ├── it should register the escrow in the active group.
+                        │  ├── it should mark the voucher as used.
+                        │  ├── it should initialize the escrow with the fee and hold snapshots.
+                        │  ├── it should mint the receivable to the seller.
+                        │  └── it should emit {EscrowCreated}.
+                        ├── when delivery erc20
+                        │  └── it should create the escrow.
+                        ├── when delivery erc721
+                        │  └── it should create the escrow.
+                        └── when seller is a smart account
+                           └── it should accept the ERC-1271 acceptance.

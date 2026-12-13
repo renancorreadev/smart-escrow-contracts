@@ -1,4 +1,4 @@
-%% PROPOSED - EscrowFactory.unpause: so pelo Timelock, depois de 48 h publicas (D41). Acumula o tempo pausado (D94).
+%% IMPLEMENTED - EscrowFactory.unpause: so pelo Timelock, depois de 48 h publicas (D41). Acumula o tempo pausado (D94).
 flowchart TD
     A0(["Safe 2 de 3 agenda no Timelock: unpause()"]) --> A1["Timelock: operacao pendente por 48 h, visivel on-chain"]
     A1 --> A2["Safe executa a operacao madura (D97)"]

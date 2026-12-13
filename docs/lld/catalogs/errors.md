@@ -41,6 +41,9 @@
 | `GroupAlreadyActive(uint32 groupId)` | troca para o grupo que já é o ativo | `setActiveGroup` |
 | `InvalidImplementation(address implementation)` | sem código, ou `FACTORY()` diferente desta factory (PROP-36) | `createGroup`, `initialize` |
 | `InvalidSettlementHold(uint32 hold)` | fora de `[MIN_SETTLEMENT_HOLD, MAX_SETTLEMENT_HOLD]` (PROP-32) | `setSettlementHold`, `initialize` |
+| `InvalidAccount(address account)` | endereço nulo no constructor ou no `accessManager` do `initialize` | `constructor`, `initialize` |
+| `UnknownGroup(uint32 groupId)` | também em `predictEscrowAddress` de grupo inexistente | `predictEscrowAddress` |
+| `EnforcedPause()`, `ExpectedPause()` (herdados, `PausableUpgradeable`) | criar com o sistema pausado; pausar de novo; despausar sem pausa | `createEscrow`, `pause`, `unpause` |
 
 ## Escrow
 

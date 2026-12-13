@@ -27,7 +27,15 @@
 | `pausedAt` | `uint64` | segundos | 0 | `pause` | `totalPausedDuration()` | público |
 | `accumulatedPause` | `uint64` | segundos | 0 | `unpause` (soma `now - pausedAt`) | `totalPausedDuration()` (D94) | público |
 
-`totalPausedDuration()` (view, proposta) = `accumulatedPause` + (`paused ? now - pausedAt : 0`).
+`totalPausedDuration()` = `accumulatedPause` + (`paused ? now - pausedAt : 0`).
+
+**Implementado** (issue #7). Slot do namespace: `0x521122ece98cf0fb5651e2417dcd4b0a810dbe09c5f23774d12faf16f6df3b00`
+(fórmula do ERC-7201, conferida por `test_Storage_UsesErc7201Namespace`). Ordem dos campos na struct, que vale como
+layout: `beaconOf` (slot + 0); `groupCount`, `activeGroupId`, `feeBps`, `settlementHold` empacotados no slot + 1;
+`deliveryAssets` (+ 2); `groupOf` (+ 3); `voucherStatus` (+ 4); `pausedAt` e `accumulatedPause` empacotados no + 5.
+`paused` fica no namespace do `PausableUpgradeable`; o nome e a versão do EIP-712, no do `EIP712Upgradeable`; a trava
+do `nonReentrant`, no slot fixo do `ReentrancyGuard` (stateless no OZ 5.7). A pausa do deploy (D118) também conta
+como tempo pausado; nenhuma negociação existe nesse período, então isso não muda nenhum prazo.
 
 Endereços fixos (`receivableNft`, `identityRegistry`, `brlToken`, `timelock`) são **imutáveis na implementação** da
 factory (PROP-22): leitura sem SLOAD, e trocá-los só é possível por upgrade com timelock. O `timelock` imutável é o

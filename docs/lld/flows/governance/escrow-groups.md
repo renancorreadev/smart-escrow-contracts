@@ -1,7 +1,7 @@
 # EscrowFactory: grupos de implementação e carência
 
 - ID: SC-ESCROWFACTORY-GROUPS
-- Status: PROPOSED
+- Status: IMPLEMENTED (issue #7; testes em `test/integration/concrete/escrow-factory/{groups,settings}/`)
 - Referências: D20, D25, D96, D97, D122, D133; ADR 0002, ADR 0016, ADR 0018; T52; I-C19
 - Diagramas: `escrow-groups.mmd` (`createGroup`, `setActiveGroup`) e `set-settlement-hold.mmd`
 - Responsabilidade: manter um `UpgradeableBeacon` por grupo de negociações (D122), escolher em qual grupo as
@@ -33,6 +33,7 @@
 | --- | --- | --- |
 | `createGroup` | `implementation` com código | `InvalidImplementation(implementation)` |
 | `createGroup` | `implementation` declara `FACTORY() == address(this)` (a implementação certa para esta factory) | `InvalidImplementation(implementation)` |
+| `createGroup` | `implementation` expõe `VERSION() > 0` (PROP-37). **Acrescentado na implementação:** as implementações do `BrlToken`, do `ReceivableNFT` e do `IdentityRegistry` também expõem `FACTORY()` apontando para esta factory e passariam só com a regra anterior | `InvalidImplementation(implementation)` |
 | `setActiveGroup` | `beaconOf[groupId] != 0` | `UnknownGroup(groupId)` |
 | `setActiveGroup` | `groupId != activeGroupId` | `GroupAlreadyActive(groupId)` (troca que não troca nada é recusada, como na D106) |
 | `setSettlementHold` | `MIN_SETTLEMENT_HOLD <= newHold <= MAX_SETTLEMENT_HOLD` | `InvalidSettlementHold(newHold)` |

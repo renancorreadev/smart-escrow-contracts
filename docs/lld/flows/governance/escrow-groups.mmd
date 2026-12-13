@@ -1,4 +1,4 @@
-%% PROPOSED - EscrowFactory.createGroup e setActiveGroup: um UpgradeableBeacon por grupo de negociacoes (D122).
+%% IMPLEMENTED - EscrowFactory.createGroup e setActiveGroup: um UpgradeableBeacon por grupo de negociacoes (D122).
 flowchart TD
     A1(["EscrowFactory.createGroup(address implementation) returns (uint32 groupId)"])
     A1 --> M01["MODIFIER: restricted - so o Timelock (48 h)"]

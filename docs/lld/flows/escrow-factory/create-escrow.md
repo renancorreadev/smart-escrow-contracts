@@ -1,7 +1,8 @@
 # EscrowFactory.createEscrow
 
 - ID: SC-ESCROWFACTORY-CREATEESCROW
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/EscrowFactory.sol`, issue #7); revisão em
+  `../../../security/reviews/2026-12-12-escrow-factory.md`; tipos e vetor EIP-712 em `../../eip712.md`
 - Referências: D24, D25, D43, D46, D47, D52, D56, D61, D63, D64, D66, D68, D72, D74, D84, D90, D92, D122, D133;
   ADR 0001, ADR 0002, ADR 0018; T23, T24, T25, T52; I-C9
 - Diagrama: `create-escrow.mmd`
@@ -9,7 +10,9 @@
   num endereço determinístico, com inicialização atômica.
 - Assinatura: `function createEscrow(Voucher calldata v, bytes calldata approverSig, bytes calldata sellerSig)
   external returns (address escrow)`
-- Visibilidade, mutabilidade e modificadores (em ordem): `external`, nonpayable, `whenNotPaused`, `nonReentrant`.
+- Visibilidade, mutabilidade e modificadores (em ordem): `external`, nonpayable, `nonReentrant`, `whenNotPaused`.
+  A ordem foi invertida na implementação (o lint exige `nonReentrant` primeiro); o efeito é o mesmo, porque
+  `whenNotPaused` só lê.
 - Chamador autorizado: a smart account do comprador (`msg.sender == v.buyer`), via `EntryPoint` (D87).
 - Estados: não se aplica (a negociação ainda não existe). Pausa: **bloqueada** (D91).
 
@@ -81,16 +84,19 @@
 
 ## Testes
 
-- Sucesso: `test_CreateEscrow_OnChainDelivery`, `test_CreateEscrow_OffChainDelivery`, endereço igual ao previsto,
-  evento com os campos certos, NFT com o vendedor.
-- Um teste de revert por erro (R00–R17), incluindo `test_RevertWhen_FrontRunnerUsesVoucher` e
-  `test_RevertWhen_VoucherReplayedOnOtherChain`.
-- Limites: `block.timestamp == voucherDeadline` (reverte), valor = `CENT` (passa), valor = `CENT - 1` (reverte).
-- Fuzz: partes, valores, prazos; invariante I-C9 (cada `escrowId` criado no máximo uma vez).
+| Camada | Arquivo | O que cobre |
+| --- | --- | --- |
+| BTT | `test/integration/concrete/escrow-factory/create-escrow/` | um teste por nó C00–C16 (cada ramo com todas as variantes do erro), sucesso com entrega off-chain, ERC-20, ERC-721 e vendedor smart account (ERC-1271) |
+| Unit e fuzz | `test/unit/escrow-factory/EscrowFactory.t.sol` | vetor EIP-712, replay em outra chain e outra factory, assinatura com `s` alto, reentrância pela `isValidSignature`, limite de 1 centavo, fuzz do endereço previsto por grupo, da regra de valor e da codificação do voucher |
+| Invariantes | `test/invariant/escrow-factory/EscrowFactory.invariant.t.sol` | I-C9 (cada `escrowId` no máximo uma vez, nunca de voucher revogado nem com o sistema pausado) e I-C19 (negociação presa ao grupo) |
+
+Nesta entrega, a implementação do `Escrow` é um mock (`MockEscrowImplementation`), que grava o snapshot e faz o
+mint do recebível como o `Escrow` real fará (#8).
 
 ## Questões em aberto
 
-- Assinatura de `ECDSA.tryRecover` e de `SignatureChecker` conferidas na versão fixada do OpenZeppelin (OPEN-01).
+- Conferido no OpenZeppelin 5.7.0: `ECDSA.tryRecover` devolve `(address, RecoverError, bytes32)` e rejeita `s` alto;
+  `SignatureChecker.isValidSignatureNow` cobre EOA e ERC-1271 (OPEN-01 fechada para estas funções).
 - Custo de gás da `isValidSignature` da smart account com passkey P-256 (OPEN-21, OPEN-24).
 
 ## Origem dos requisitos
