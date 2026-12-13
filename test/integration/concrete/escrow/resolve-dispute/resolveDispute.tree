@@ -1,0 +1,35 @@
+ResolveDispute_Escrow_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── given state not disputed
+   │  └── it should revert with {InvalidState}.
+   └── given state disputed
+      ├── when caller not the arbiter
+      │  └── it should revert with {NotArbiter}.
+      ├── when arbiter lost the role
+      │  └── it should revert with {ArbiterRevoked}.
+      ├── when arbitration period over
+      │  └── it should revert with {ArbitrationPeriodOver}.
+      └── when arbiter decides within the period
+         ├── when outcome delivery fulfilled
+         │  ├── given payment not funded
+         │  │  └── it should revert with {PaymentNotFunded}.
+         │  ├── given settlement hold running
+         │  │  └── it should revert with {SettlementHoldActive}.
+         │  ├── given on chain delivery not deposited
+         │  │  └── it should revert with {DeliveryNotDeposited}.
+         │  ├── given off chain delivery pending
+         │  │  ├── it should fulfil the delivery by the decision.
+         │  │  ├── it should emit {DisputeResolved} and {Settled}.
+         │  │  └── it should settle.
+         │  ├── given holder lacks kyc
+         │  │  └── it should move to PaymentHeld.
+         │  └── given erc20 delivery deposited
+         │     └── it should send the delivery to the buyer.
+         └── when outcome refund
+            ├── it should move to Refunded with reason ArbiterDecision.
+            ├── it should burn the BRL and the receivable.
+            ├── it should leave an on-chain delivery pending for the seller.
+            └── given delivery token blocks the buyer
+               └── it should still refund, and the seller can withdraw.

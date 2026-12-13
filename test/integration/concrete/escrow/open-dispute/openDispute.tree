@@ -1,0 +1,20 @@
+OpenDispute_Escrow_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── when caller not a party
+   │  └── it should revert with {Unauthorized}.
+   └── when caller is a party
+      ├── given state neither active nor ready
+      │  └── it should revert with {InvalidState}.
+      ├── given state active at or after deadline
+      │  └── it should revert with {DeadlinePassed}.
+      └── given state active before deadline or ready
+         ├── when reason empty
+         │  └── it should revert with {EmptyCommitment}.
+         └── when reason not empty
+            ├── it should move to Disputed.
+            ├── it should record who opened it, when, the reason and the paused time so far.
+            ├── it should lock the receivable.
+            ├── it should emit {DisputeOpened}.
+            └── it should accept a dispute from Ready after the deadline.

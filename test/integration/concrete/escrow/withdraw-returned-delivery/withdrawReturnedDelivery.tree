@@ -1,0 +1,19 @@
+WithdrawReturnedDelivery_Escrow_Integration_Concrete_Test
+├── given state not refunded
+│  └── it should revert with {InvalidState}.
+└── given state refunded
+   ├── when caller not seller
+   │  └── it should revert with {Unauthorized}.
+   └── when caller is seller
+      ├── given nothing pending
+      │  └── it should revert with {NothingToWithdraw}.
+      └── given return pending
+         ├── given token rejects the transfer
+         │  └── it should revert and keep the return pending.
+         ├── given erc20 delivery
+         │  ├── it should return the tokens to the seller.
+         │  ├── it should clear the pending return.
+         │  ├── it should emit {DeliveryReturnWithdrawn}.
+         │  └── it should work while paused.
+         └── given erc721 delivery
+            └── it should return the token to the seller.

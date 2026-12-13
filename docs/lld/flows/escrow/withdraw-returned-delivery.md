@@ -1,7 +1,7 @@
 # Escrow.withdrawReturnedDelivery
 
 - ID: SC-ESCROW-WITHDRAWRETURNEDDELIVERY
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #9); revisão em `../../../security/reviews/2026-12-13-escrow-dispute-refund.md`
 - Referências: D55, D92, D99, D105; ADR 0008; I-C1, I-C5
 - Diagrama: `withdraw-returned-delivery.mmd`
 - Responsabilidade: devolver ao vendedor a entrega on-chain que estava no escrow quando a negociação foi

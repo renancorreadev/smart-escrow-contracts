@@ -1,7 +1,7 @@
 # Escrow.refund (e o subfluxo `_refund`)
 
 - ID: SC-ESCROW-REFUND
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #9); revisão em `../../../security/reviews/2026-12-13-escrow-dispute-refund.md`
 - Referências: D15, D51, D54, D55, D60, D77, D91, D92, D94, D99, D100; ADR 0008; T16, T28; I-C4, I-C5, I-C6,
   I-C13, I-C16
 - Diagrama: `refund.mmd`

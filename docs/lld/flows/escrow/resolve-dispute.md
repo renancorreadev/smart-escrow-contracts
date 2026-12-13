@@ -1,7 +1,7 @@
 # Escrow.resolveDispute
 
 - ID: SC-ESCROW-RESOLVEDISPUTE
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #9); revisão em `../../../security/reviews/2026-12-13-escrow-dispute-refund.md`
 - Referências: D14, D54, D56, D67, D71, D91, D92, D94; ADR 0008; T28; I-C5, I-C6
 - Diagrama: `resolve-dispute.mmd`
 - Responsabilidade: o árbitro decide a disputa, levando à liquidação ou ao reembolso.
