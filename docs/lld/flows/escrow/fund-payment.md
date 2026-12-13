@@ -1,7 +1,7 @@
 # Escrow.fundPayment
 
 - ID: SC-ESCROW-FUNDPAYMENT
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #8); revisão em `../../../security/reviews/2026-12-13-escrow-value-flows.md`
 - Referências: D62, D75, D76, D78, D81, D82, D86, D91, D114, D133; ADR 0003, ADR 0016; T39; I-C14, I-C15, I-C17,
   I-O13, I-O17
 - Diagrama: `fund-payment.mmd`

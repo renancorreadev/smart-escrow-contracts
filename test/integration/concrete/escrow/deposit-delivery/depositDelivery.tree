@@ -1,0 +1,29 @@
+DepositDelivery_Escrow_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── when caller not seller
+   │  └── it should revert with {Unauthorized}.
+   └── when caller is seller
+      ├── given state not active
+      │  └── it should revert with {InvalidState}.
+      └── given state active
+         ├── when at or after deadline
+         │  └── it should revert with {DeadlinePassed}.
+         └── when before deadline
+            ├── given delivery off chain
+            │  └── it should revert with {WrongCounterpartKind}.
+            ├── given delivery already deposited
+            │  └── it should revert with {AlreadyFulfilled}.
+            └── given delivery on chain and pending
+               ├── given erc20 that takes a fee on transfer
+               │  └── it should revert with {BalanceMismatch}.
+               ├── given erc721 that does not move the token
+               │  └── it should revert with {DeliveryNotReceived}.
+               ├── given erc20 delivery
+               │  ├── it should hold exactly the delivery amount.
+               │  ├── it should emit {DeliveryDeposited}.
+               │  └── it should stay Active while the payment is pending.
+               └── given erc721 delivery
+                  ├── it should own the token.
+                  └── it should move to Ready when the payment is funded.

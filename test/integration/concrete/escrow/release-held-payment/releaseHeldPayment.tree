@@ -1,0 +1,16 @@
+ReleaseHeldPayment_Escrow_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── given state not payment held
+   │  └── it should revert with {InvalidState}.
+   └── given state payment held
+      ├── given holder still lacks kyc
+      │  └── it should revert with {HolderNotVerified}.
+      ├── given holder regained kyc
+      │  ├── it should move to Settled.
+      │  ├── it should burn the held BRL and the receivable.
+      │  ├── it should emit {HeldPaymentReleased}.
+      │  └── it should accept any caller.
+      └── given receivable assigned to a verified account
+         └── it should release to the new holder.

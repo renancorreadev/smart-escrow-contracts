@@ -67,6 +67,14 @@ acima.
 | `disputeReasonCommitment` | `bytes32` | HMAC | 0 | `openDispute` | eventos | público |
 | `deliveryReturnPending` | `bool` | — | `false` | `_refund` (`true`), `withdrawReturnedDelivery` (`false`) | `withdrawReturnedDelivery` (D99) | público |
 
+**Implementado** (issue #8). Slot do namespace: `0x33a7b08e27c924fefb6cd4c55bee4d4ed0042ba4d09b0b8991a44ee2960dde00`
+(fórmula do ERC-7201, conferida por `test_Storage_UsesErc7201Namespace`). A ordem dos campos na struct
+`EscrowStorage` é o layout do beacon, e vale para todas as versões da implementação: `escrowId`, `buyer`, `seller`,
+`arbiter`, `termsCommitment`, `payment`, `delivery`, `deadline`, `feeBps`, `settlementHold`, `paymentFundedAt`,
+`state`, `heldNetAmount`, `disputeOpenedAt`, `pauseAtDisputeOpen`, `disputeOpenedBy`, `disputeReasonCommitment`,
+`deliveryReturnPending`. Os campos de disputa já estão na struct desde a #8, embora só a #9 os escreva. Storage
+herdado: `Initializable` e o slot fixo do `ReentrancyGuard`.
+
 `arbitrationEndsAt()` (view, proposta) = `disputeOpenedAt + ARBITRATION_PERIOD + (factory.totalPausedDuration() -
 pauseAtDisputeOpen)`: o prazo de 24 dias anda só enquanto o sistema não está pausado.
 

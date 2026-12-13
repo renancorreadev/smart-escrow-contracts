@@ -82,6 +82,10 @@ interface IEscrow {
     error DeliveryNotDeposited();
     /// @notice No pending return.
     error NothingToWithdraw();
+    /// @notice The system is paused (D91). Same selector as OpenZeppelin's Pausable error.
+    error EnforcedPause();
+    /// @notice Zero address given to the constructor.
+    error InvalidAccount(address account);
 
     /// @notice Initializes the deal from the voucher, with the fee and the settlement hold captured at creation
     /// (D64, D133).

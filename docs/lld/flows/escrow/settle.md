@@ -1,7 +1,7 @@
 # Escrow.settle
 
 - ID: SC-ESCROW-SETTLE
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #8); revisão em `../../../security/reviews/2026-12-13-escrow-value-flows.md`
 - Referências: D44, D53, D64, D69, D77, D90, D91, D92, D133; ADR 0008, ADR 0016; T14, T28, T40, T50; I-C2, I-C4,
   I-C5, I-C6, I-C16, I-C17, I-O14
 - Diagrama: `settle.mmd`

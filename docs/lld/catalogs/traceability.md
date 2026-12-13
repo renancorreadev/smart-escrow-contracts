@@ -72,6 +72,29 @@ As linhas do `Escrow.initialize` (ADR 0002, D92) ficam com a #8.
 | D73 | `releaseHeldPayment` | qualquer chamador | `Settled`; `HeldPaymentReleased` | `test_ReleaseHeldPayment_ByAnyone` | I-O14 |
 | D44 | `releaseHeldPayment` | C02 = Não | `HolderNotVerified` | `test_RevertWhen_ReleaseWithoutKyc` | — |
 
+**Fluxos de valor implementados (issue #8).** Testes em `test/integration/concrete/escrow/` (um por folha das árvores),
+`test/unit/escrow/Escrow.t.sol` e `test/invariant/escrow/EscrowValueFlows.invariant.t.sol`:
+
+| Previsto | Implementado |
+| --- | --- |
+| `test_RevertWhen_FundPaymentTwice` | `fundPayment.t.sol:test_RevertGiven_PaymentAlreadyFunded` |
+| `test_RevertWhen_MinterRoleHasDelay` | `test_RevertWhen_BrlMinterHasAnExecutionDelay` (e o mesmo para `ATTESTOR` e `SETTLER`) |
+| `test_RevertWhen_ActionAtDeadline` | `test_RevertWhen_AtOrAfterDeadline` em `fundPayment`, `attest` e `depositDelivery` |
+| `test_RevertWhen_MintedAmountMismatch` | `test_RevertWhen_MintedAmountMismatch` (BRL defeituoso num grupo próprio) |
+| `testFuzz_RevertWhen_FeeOnTransferToken` | `testFuzz_RevertWhen_FeeOnTransferToken`, `test_RevertGiven_Erc20ThatTakesAFeeOnTransfer` |
+| `test_RevertWhen_Erc721NotReceived` | `test_RevertGiven_Erc721ThatDoesNotMoveTheToken` |
+| `testFuzz_RevertWhen_DeclaredAmountDiffers` | `testFuzz_RevertWhen_DeclaredAmountDiffers`, `test_RevertWhen_DeclaredAmountDiffers` |
+| `test_RevertWhen_AttestOnChainDelivery` | `attest.t.sol:test_RevertGiven_DeliveryOnChain`, `depositDelivery.t.sol:test_RevertGiven_DeliveryOffChain` |
+| `test_RevertWhen_SettleByStranger`; `test_Settle_ByEachAllowedCaller` | `test_RevertWhen_CallerIsNotAPartyTheHolderOrASettler`; `test_GivenHolderHasKyc_EachAllowedCaller` |
+| `test_RevertWhen_SettleNotReady` | `settle.t.sol:test_RevertGiven_StateNotReady` |
+| `testFuzz_Settle_FeeConservation` | `testFuzz_Settle_FeeConservation`, `test_Settle_ZeroFee` |
+| `test_Settle_HoldsPaymentWhenHolderLacksKyc` | `settle.t.sol:test_GivenHolderLacksKyc`, `test_GivenErc721Delivery` (entrega ao comprador em `PaymentHeld`) |
+| `invariant_BrlBurnedOnOutcome` | `invariant_BrlBalanceMatchesState`, `invariant_SupplyEqualsDealBalances` |
+| `test_RevertWhen_SettleDuringHold`; `test_Settle_AtHoldEnd`; `test_Settle_HoldNotExtendedByPause` | `test_RevertGiven_SettlementHoldRunning`; `test_GivenHolderHasKyc` (exatamente em `releaseAt`); `test_Settle_HoldNotExtendedByPause`; `invariant_NoSettlementDuringHold` |
+| `test_ReleaseHeldPayment_ByAnyone` | `releaseHeldPayment.t.sol:test_GivenHolderRegainedKyc` |
+| `test_RevertWhen_ReleaseWithoutKyc` | `test_RevertGiven_HolderStillLacksKyc` |
+| (novos) | `invariant_DeliveryCustody` (I-C1), `invariant_StatesNeverGoBack` (I-C4, I-C5), `testFuzz_ReceivableLockWindow` (herdado da #6), reentrância por token na entrada e na saída |
+
 ## Disputa e reembolso
 
 | Requisito | Função | Caminho (nó) | Resultado esperado | Teste previsto | Invariante / ameaça |

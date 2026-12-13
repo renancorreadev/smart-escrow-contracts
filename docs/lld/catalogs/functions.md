@@ -72,23 +72,29 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 
 | Assinatura | Vis. | Mut. | Chamador | Estados | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `constructor(address factory)` — `_disableInitializers()`; `factory` imutável | — | — | deploy da implementação | — | — | `flows/deploy/` | PROPOSED |
-| `initialize(Voucher calldata v, uint16 feeBpsSnapshot, uint32 settlementHoldSnapshot)` | external | nonpayable | só a factory, na tx do CREATE2 | — → `Active` | — | `flows/escrow/initialize` | PROPOSED |
-| `fundPayment(bytes32 pixRefCommitment)` | external | nonpayable | `BRL_MINTER` via `hasRole`, atraso zero (D62, D81) | `Active` | B | `flows/escrow/fund-payment` | PROPOSED |
-| `depositDelivery()` | external | nonpayable | vendedor; entrega on-chain (PROP-16, PROP-20) | `Active` | B | `flows/escrow/deposit-delivery` | PROPOSED |
-| `attest(bytes32 evidenceCommitment, uint256 declaredAmount)` | external | nonpayable | `ATTESTOR` (D40, D50); entrega off-chain | `Active` | B | `flows/escrow/attest` | PROPOSED |
-| `settle()` — só depois da carência (D133) | external | nonpayable | `SETTLER`, comprador, vendedor ou detentor do NFT (D53) | `Ready` → `Settled` ou `PaymentHeld` | B | `flows/escrow/settle` | PROPOSED |
+| `constructor(address factory, address accessManager, address brlToken, address receivableNft, address identityRegistry, address timelock)` — seis imutáveis (PROP-22) e `_disableInitializers()` | — | — | deploy da implementação (n10) | — | — | `flows/deploy/` | IMPLEMENTED |
+| `initialize(Voucher calldata v, uint16 feeBpsSnapshot, uint32 settlementHoldSnapshot)` | external | nonpayable | só a factory, na tx do CREATE2 | — → `Active` | — | `flows/escrow/initialize` | IMPLEMENTED |
+| `fundPayment(bytes32 pixRefCommitment)` | external | nonpayable | `BRL_MINTER` via `hasRole`, atraso zero (D62, D81) | `Active` | B | `flows/escrow/fund-payment` | IMPLEMENTED |
+| `depositDelivery()` | external | nonpayable | vendedor; entrega on-chain (PROP-16, PROP-20) | `Active` | B | `flows/escrow/deposit-delivery` | IMPLEMENTED |
+| `attest(bytes32 evidenceCommitment, uint256 declaredAmount)` | external | nonpayable | `ATTESTOR` (D40, D50); entrega off-chain | `Active` | B | `flows/escrow/attest` | IMPLEMENTED |
+| `settle()` — só depois da carência (D133) | external | nonpayable | `SETTLER`, comprador, vendedor ou detentor do NFT (D53) | `Ready` → `Settled` ou `PaymentHeld` | B | `flows/escrow/settle` | IMPLEMENTED |
 | `reversePayment(bytes32 reversalCommitment)` — MED (D135) | external | nonpayable | `PAYMENT_REVERSER` via `hasRole`, atraso zero | `Active`, `Ready`, `Disputed` com pagamento → `Refunded` | B (PROP-34) | `flows/escrow/reverse-payment` | PROPOSED |
-| `releaseHeldPayment()` | external | nonpayable | qualquer (D73) | `PaymentHeld` → `Settled` | B | `flows/escrow/release-held-payment` | PROPOSED |
+| `releaseHeldPayment()` | external | nonpayable | qualquer (D73) | `PaymentHeld` → `Settled` | B | `flows/escrow/release-held-payment` | IMPLEMENTED |
 | `openDispute(bytes32 reasonCommitment)` | external | nonpayable | comprador ou vendedor | `Active`, `Ready` → `Disputed` | B | `flows/escrow/open-dispute` | PROPOSED |
 | `resolveDispute(Outcome outcome)` | external | nonpayable | árbitro da negociação com `ARBITER` (D67) | `Disputed` | B | `flows/escrow/resolve-dispute` | PROPOSED |
 | `reassignArbiter(address newArbiter)` | external | nonpayable | Timelock (D71) | `Disputed` | L | `flows/escrow/reassign-arbiter` | PROPOSED |
 | `refund()` | external | nonpayable | qualquer | `Active` após deadline; `Disputed` após 24 dias (D51, D54) | **L** (D55) | `flows/escrow/refund` | PROPOSED |
 | `withdrawReturnedDelivery()` — destino sempre o vendedor (D105) | external | nonpayable | vendedor (D99) | `Refunded`, com devolução pendente | **L** (D99) | `flows/escrow/withdraw-returned-delivery` | PROPOSED |
-| `state()` · `escrowId()` · `parties()` · `payment()` · `delivery()` · `deadline()` · `feeBps()` · `dispute()` | external | view | qualquer | — | — | — | PROPOSED |
-| `settlementHold()` · `paymentFundedAt()` · `settlementReleaseAt()` (0 se o BRL não foi emitido) | external | view | qualquer (app: "pagamento liberado em…") | — | — | — | PROPOSED |
-| `VERSION() returns (uint16)` — constante da implementação (PROP-37) | external | pure | qualquer (indexer, SOC) | — | — | — | PROPOSED |
-| `isReceivableTransferLocked() returns (bool)` — `Disputed`, janela de 3 dias (D60) ou carência em curso (PROP-38) | external | view | `ReceivableNFT` (D60) | — | — | — | PROPOSED |
+| `state()` · `escrowId()` · `parties()` · `termsCommitment()` · `payment()` · `delivery()` · `deadline()` · `feeBps()` · `dispute()` · `arbitrationEndsAt()` · `deliveryReturnPending()` · `heldNetAmount()` | external | view | qualquer | — | — | — | IMPLEMENTED |
+| `settlementHold()` · `paymentFundedAt()` · `settlementReleaseAt()` (0 se o BRL não foi emitido) | external | view | qualquer (app: "pagamento liberado em…") | — | — | — | IMPLEMENTED |
+| `VERSION() returns (uint16)` — constante da implementação (PROP-37) | external | view (constante pública) | qualquer (indexer, SOC, `createGroup`) | — | — | — | IMPLEMENTED |
+| `FACTORY()` · `ACCESS_MANAGER()` · `BRL_TOKEN()` · `RECEIVABLE_NFT()` · `IDENTITY_REGISTRY()` · `TIMELOCK()` | external | view | qualquer | — | — | — | IMPLEMENTED |
+| `isReceivableTransferLocked() returns (bool)` — `Disputed`, janela de 3 dias (D60) ou carência em curso (PROP-38) | external | view | `ReceivableNFT` (D60) | — | — | — | IMPLEMENTED |
+
+**Entrega em duas partes:** a #8 implementou as linhas marcadas IMPLEMENTED; `reversePayment`, `openDispute`,
+`resolveDispute`, `reassignArbiter`, `refund` e `withdrawReturnedDelivery` vêm na #9. Até lá, o contrato emite os
+eventos e erros pela interface qualificada (`IEscrow.X`) e só passa a herdar `IEscrow` quando todas as funções
+existirem. A struct de storage já tem os campos de disputa, então o layout do beacon não muda entre as duas partes.
 
 ## BrlToken (ERC-20 restrito, UUPS, D76, PROP-15)
 

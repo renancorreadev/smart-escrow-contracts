@@ -1,7 +1,7 @@
 # Escrow.depositDelivery
 
 - ID: SC-ESCROW-DEPOSITDELIVERY
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #8); revisão em `../../../security/reviews/2026-12-13-escrow-value-flows.md`
 - Referências: D47, D63, D72, D82, D91, D92; T26; I-C1, I-C10
 - Diagrama: `deposit-delivery.mmd`
 - Responsabilidade: o vendedor deposita no escrow a contrapartida de entrega on-chain (ERC-20 ou ERC-721 da
