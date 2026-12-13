@@ -14,6 +14,7 @@ import {IEscrowFactory} from "./interfaces/IEscrowFactory.sol";
 import {IIdentityRegistry} from "./interfaces/IIdentityRegistry.sol";
 import {IReceivableNFT} from "./interfaces/IReceivableNFT.sol";
 import {Constants} from "./libraries/Constants.sol";
+import {FeeMath} from "./libraries/FeeMath.sol";
 import {Roles} from "./libraries/Roles.sol";
 import {
     AssetStandard,
@@ -537,7 +538,7 @@ contract Escrow is Initializable, ReentrancyGuard, IEscrow {
     /// on-chain delivery goes to the buyer, last, because the delivery token is untrusted.
     function _settle(EscrowStorage storage $, address holder) private {
         uint256 amount = $.payment.amountOrId;
-        uint256 fee = _fee(amount, $.feeBps);
+        uint256 fee = FeeMath.fee(amount, $.feeBps);
         uint256 net = amount - fee;
 
         if (IDENTITY_REGISTRY.isVerified(holder)) {
@@ -610,15 +611,6 @@ contract Escrow is Initializable, ReentrancyGuard, IEscrow {
         } else {
             IERC721($.delivery.asset).transferFrom(address(this), $.buyer, $.delivery.amountOrId);
         }
-    }
-
-    /// @dev Fee rounded down to the cent (D90): `(amount * feeBps / 10_000) / CENT * CENT`.
-    function _fee(uint256 amount, uint16 bps) private pure returns (uint256) {
-        // Dividing by CENT before multiplying back is the rounding itself, not a precision bug.
-        // slither-disable-start divide-before-multiply
-        // forge-lint: disable-next-line(divide-before-multiply)
-        return (amount * bps / Constants.BPS_DENOMINATOR) / Constants.CENT * Constants.CENT;
-        // slither-disable-end divide-before-multiply
     }
 
     function _requireActiveBeforeDeadline(EscrowStorage storage $) private view {
