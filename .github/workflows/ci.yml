@@ -105,6 +105,8 @@ jobs:
           set +e
           halmos --match-contract Symbolic --solver-timeout-assertion 300000 2>&1 | tee halmos.txt
           code=${PIPESTATUS[0]}
+          # TEMPORARY: setUp trace of the Escrow proofs while it is investigated (removed before merge).
+          halmos --match-contract Escrow_Symbolic -vvvv 2>&1 | tail -150 || true
           {
             echo "### Halmos (execução simbólica)"
             echo
