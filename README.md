@@ -61,8 +61,29 @@ Os serviços não leem este repositório: consomem o pacote publicado em cada re
 
 | Registro | Coordenada | Conteúdo |
 | --- | --- | --- |
-| npm | `@renancorreadev/smart-escrow-contracts-abi` | `abi/<Contrato>.json` (ABI, seletores de funções, tópicos de eventos, seletores de erros), `index.js` e `index.d.ts` com os ABIs tipados para viem, `manifest.json` com versão e commit |
-| Maven | `br.com.smartescrow:contracts-abi` | os mesmos JSON em `smartescrow/abi/` no classpath |
+| npm | `@renancorreadev/smart-escrow-contracts-abi` | `abi/<Contrato>.json` (ABI, seletores de funções, tópicos de eventos, seletores de erros), `abi/raw/<Contrato>.abi` (só o array, entrada de geradores como Web3j e abigen), `index.js` e `index.d.ts` com os ABIs tipados para viem, `manifest.json` com versão e commit |
+| Maven | `br.com.smartescrow:contracts-abi` | os mesmos JSON e `.abi` em `smartescrow/abi/` no classpath |
+| Maven | `br.com.smartescrow:contracts-java` | **wrappers Web3j prontos** (D166): uma classe por contrato no pacote `br.com.smartescrow.contracts`, com métodos, eventos e structs tipados; Web3j 6.1.0, Java 21; jar de fontes junto |
+
+Uso dos wrappers num serviço Java:
+
+```xml
+<dependency>
+  <groupId>br.com.smartescrow</groupId>
+  <artifactId>contracts-java</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+```java
+import br.com.smartescrow.contracts.Escrow;
+
+Escrow escrow = Escrow.load(escrowAddress, web3j, transactionManager, gasProvider);
+BigInteger releaseAt = escrow.settlementReleaseAt().send();
+```
+
+O serviço usa a versão do Web3j que vem com o pacote: trocar a versão do Web3j é uma decisão da esteira, anunciada
+nas notas da release.
 
 ```bash
 # npm (ferramentas TypeScript): o GitHub Packages exige autenticação até para leitura

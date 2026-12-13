@@ -81,6 +81,31 @@ jobs:
           echo "::error::Declare a quebra no título do PR com '!' (ex.: feat(escrow)!: ...) ou com 'BREAKING CHANGE:' no corpo."
           exit 1
 
+  # Web3j wrappers (D166): generated and compiled on every pull request, so a contract that breaks the code generator
+  # fails here and not in the release after the merge. Nothing is published.
+  wrappers:
+    name: wrappers java
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.10.1
+      - name: gerar e compilar os wrappers
+        run: |
+          forge build
+          python3 scripts/release/release.py package --version 0.0.0 --out dist
+          bash scripts/release/java-wrappers.sh package
+          {
+            echo "### Wrappers Java (Web3j)"
+            echo
+            find dist/java/wrappers/src/main/java -name '*.java' -printf '- `%f`\n' | sort
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # Diagrams of docs/ (LLD flows and catalogs), with the same local validator the smart-escrow uses (D164).
   docs:
     name: documentacao

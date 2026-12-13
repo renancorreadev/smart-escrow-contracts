@@ -6,8 +6,9 @@
 #   1. builds and packs the ABI package (npm and Maven) from the compiled contracts;
 #   2. publishes it to GitHub Packages: npm @renancorreadev/smart-escrow-contracts-abi (dist-tag `latest`) and Maven
 #      br.com.smartescrow:contracts-abi;
-#   3. attests the build provenance of both files (Sigstore, linked to this commit);
-#   4. creates the tag and the GitHub Release with the notes and both files attached.
+#   3. generates, compiles and publishes the Web3j wrappers, Maven br.com.smartescrow:contracts-java (D166);
+#   4. attests the build provenance of every file (Sigstore, linked to this commit);
+#   5. creates the tag and the GitHub Release with the notes and the files attached.
 # Everything runs in this single job with the default GITHUB_TOKEN: a tag created by that token would not trigger
 # another workflow, so publication cannot live in a separate tag-triggered workflow. The pull request gates already
 # ran before the merge (required checks on main), so this job does not repeat them.
@@ -91,6 +92,13 @@ jobs:
             -Durl="https://maven.pkg.github.com/$REPOSITORY" -DrepositoryId=github \
             -Dfile="dist/maven/contracts-abi-$v.jar" -DpomFile="dist/maven/contracts-abi-$v.pom"
 
+      - name: publish the Java wrappers (Maven)
+        if: steps.version.outputs.version != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: bash scripts/release/java-wrappers.sh deploy
+
       - name: attest build provenance
         if: steps.version.outputs.version != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -98,6 +106,7 @@ jobs:
           subject-path: |
             dist/*.tgz
             dist/maven/*.jar
+            dist/java/wrappers/target/contracts-java-*.jar
 
       - name: tag and GitHub Release
         if: steps.version.outputs.version != ''
@@ -106,4 +115,4 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md \
-            dist/*.tgz dist/maven/*.jar dist/maven/*.pom
+            dist/*.tgz dist/maven/*.jar dist/maven/*.pom dist/java/wrappers/target/contracts-java-*.jar
