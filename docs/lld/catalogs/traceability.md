@@ -82,9 +82,11 @@
 | D82 | `BrlToken.mint`, `burn` | não escrow | `NotEscrow` | **implementados:** `test_RevertWhen_CallerNotRegisteredEscrow` (mint e burn), `testFuzz_RevertWhen_MintByNonEscrow`, `invariant_OutsidersNeverHoldBrl` | T39 |
 | D76 | `BrlToken` | soma dos saldos | `totalSupply` = soma dos saldos dos escrows | **implementado:** `invariant_SupplyEqualsSumOfEscrowBalances` | I-C14 |
 | D80, D83, D104 | `BrlToken` | metadados; `mint(0)` | `BRL`, 6 casas; `InvalidAmount` | **implementados:** `test_Initialize_SetsMetadata`, `test_RevertWhen_AmountZero` | — |
-| D26, D104 | `ReceivableNFT` (3 rotas + mint) | KYC do destino | `RecipientNotVerified` | `test_RevertWhen_ReceivableToUnverified` (cada rota) | I-C8 |
-| D60 | `ReceivableNFT` | trava de 3 dias | `ReceivableLocked` | `testFuzz_ReceivableLockWindow` | I-C7 |
-| D91 | `ReceivableNFT` | pausa | `EnforcedPause` | `test_RevertWhen_ReceivableTransferWhilePaused` | — |
+| D26, D104 | `ReceivableNFT` (3 rotas + mint) | KYC do destino | `RecipientNotVerified` | **implementados:** `test_RevertWhen_RecipientNotVerified` (as 3 rotas), `test_RevertWhen_SellerNotVerified` (mint), `testFuzz_TransferRules`, `invariant_AssignmentRulesAlwaysHold` | I-C8 |
+| D60, PROP-38 | `ReceivableNFT` | trava do escrow (disputa, 3 dias, carência) | `ReceivableLocked` | **implementado no NFT:** `test_RevertGiven_ReceivableLocked` (as 3 rotas); o cálculo da janela, `testFuzz_ReceivableLockWindow`, fica com o Escrow (#8) | I-C7 |
+| D91 | `ReceivableNFT` | pausa | `EnforcedPause` | **implementado:** `test_RevertGiven_SystemPaused` (as 3 rotas) | — |
+| D7, D72 | `ReceivableNFT.mint`, `burn` | escrow registrado e dono do token | `NotEscrow`; `tokenId = escrowId` | **implementados:** `test_RevertWhen_CallerNotRegisteredEscrow`, `test_RevertWhen_CallerNotTokenEscrow`, `test_RevertWhen_CloneEscrowWithSameIdBurnsOrMints`, `testFuzz_Mint_TokenIdIsEscrowId`, `invariant_ReceivableBoundToItsDeal` | T29 |
+| D104 | `ReceivableNFT` | reentrância pelo `onERC721Received` | nova cessão passa pelas mesmas regras | **implementados:** `test_Reentrancy_NestedTransferFollowsRules`, `test_Reentrancy_NestedTransferToVerifiedIsOrdinary` | — |
 | D72, D104 | `IdentityRegistry` | expiração | `isVerified` falso sem tx | `test_Kyc_ExpiresNaturally` | — |
 | D91 | `IdentityRegistry.revokeKyc` | pausa | revogação liberada | `test_RevokeKyc_WorksWhilePaused` | T37 |
 | D73, D104 | `AuditAnchor.anchor` | C03 = Não | `NonSequentialAnchor` | `test_RevertWhen_AnchorGap`, `test_RevertWhen_AnchorRepeated` (**implementados**, mais `invariant_RangesContiguousWithoutGapOrOverlap`) | I-O8, T21 |

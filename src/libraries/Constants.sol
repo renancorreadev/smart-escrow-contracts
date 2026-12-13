@@ -24,6 +24,11 @@ library Constants {
     /// @notice Symbol of the receipt token (D80).
     string internal constant BRL_SYMBOL = "BRL";
 
+    /// @notice Name of the seller receivable NFT (OPEN-33).
+    string internal constant RECEIVABLE_NAME = "Smart Escrow Receivable";
+    /// @notice Symbol of the seller receivable NFT (OPEN-33).
+    string internal constant RECEIVABLE_SYMBOL = "SERCV";
+
     /// @notice Arbitration period from the moment a dispute is opened, excluding paused time (D54, D94).
     uint64 internal constant ARBITRATION_PERIOD = 24 days;
     /// @notice Window before the deadline during which the receivable cannot be transferred (D60).

@@ -15,6 +15,10 @@ interface IReceivableNFT is IERC721 {
     error ReceivableLocked(uint256 tokenId);
     /// @notice The recipient has no valid KYC.
     error RecipientNotVerified(address to);
+    /// @notice Zero address given for the factory, the registry (constructor) or the AccessManager (`initialize`).
+    error InvalidAccount(address account);
+    /// @notice The system is paused (D91). Same selector as OpenZeppelin's Pausable error.
+    error EnforcedPause();
 
     /// @notice Mints the receivable of the calling escrow's deal to `seller`.
     /// @dev Registered escrow only; `tokenId = uint256(IEscrow(msg.sender).escrowId())`.

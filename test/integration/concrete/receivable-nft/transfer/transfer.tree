@@ -1,0 +1,17 @@
+Transfer_ReceivableNFT_Integration_Concrete_Test
+└── given receivable minted
+   ├── given system paused
+   │  └── it should revert with {EnforcedPause}.
+   └── given system not paused
+      ├── given receivable locked
+      │  └── it should revert with {ReceivableLocked}.
+      └── given receivable not locked
+         ├── when recipient not verified
+         │  └── it should revert with {RecipientNotVerified}.
+         └── when recipient verified
+            ├── when caller neither owner nor approved
+            │  └── it should revert with {ERC721InsufficientApproval}.
+            └── when caller owner or approved
+               ├── it should move the token to the recipient.
+               ├── it should keep the escrow of the token.
+               └── it should emit {Transfer}.

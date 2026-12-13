@@ -192,16 +192,16 @@ contract IdentityRegistry_Unit_Test is IdentityRegistry_Base_Test {
     }
 
     /// @dev isVerified is exactly `validUntil > block.timestamp`, at any later time.
-    function testFuzz_IsVerified_MatchesExpiry(uint64 newExpiry, uint64 at) external {
+    function testFuzz_IsVerified_MatchesExpiry(uint64 newExpiry, uint64 queriedAt) external {
         uint64 now_ = uint64(vm.getBlockTimestamp());
         newExpiry = uint64(bound(newExpiry, now_ + 1, type(uint64).max));
-        at = uint64(bound(at, now_, type(uint64).max));
+        queriedAt = uint64(bound(queriedAt, now_, type(uint64).max));
 
         vm.prank(kycRegistrar);
         registry.setKyc(customer, newExpiry);
 
-        vm.warp(at);
-        assertEq(registry.isVerified(customer), newExpiry > at);
+        vm.warp(queriedAt);
+        assertEq(registry.isVerified(customer), newExpiry > queriedAt);
     }
 
     function _toBytes32(address account) private pure returns (bytes32) {

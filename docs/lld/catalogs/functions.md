@@ -104,12 +104,13 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 
 | Assinatura | Vis. | Mut. | Chamador | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `initialize(address accessManager, address factory, address identityRegistry)` | external | nonpayable | deploy | — | `flows/deploy/` | PROPOSED |
-| `mint(address seller)` — `tokenId = uint256(escrowId)` do escrow chamador | external | nonpayable | escrow registrado | — | `flows/receivable-nft/receivable-nft` | PROPOSED |
-| `burn()` — queima o token do escrow chamador | external | nonpayable | o próprio escrow do token | — | `flows/receivable-nft/receivable-nft` | PROPOSED |
-| `transferFrom`, `safeTransferFrom` (2 variantes) (herdadas; `_update` sobrescrito) | external | nonpayable | detentor ou aprovado | B | `flows/receivable-nft/receivable-nft` | PROPOSED |
-| `approve`, `setApprovalForAll` (herdadas) | external | nonpayable | detentor | L | — | PROPOSED |
-| `escrowOf(uint256 tokenId) returns (address)` | external | view | qualquer | — | — | PROPOSED |
+| `constructor(address factory, address identityRegistry)` — imutáveis (PROP-22) e `_disableInitializers()` | — | — | deploy da implementação | — | `flows/deploy/` | IMPLEMENTED |
+| `initialize(address accessManager)` — nome e símbolo (OPEN-33) | external | nonpayable | deploy | — | `flows/deploy/` | IMPLEMENTED |
+| `mint(address seller)` — `tokenId = uint256(escrowId)` do escrow chamador | external | nonpayable | escrow registrado | — | `flows/receivable-nft/receivable-nft` | IMPLEMENTED |
+| `burn()` — queima o token do escrow chamador, com quem estiver | external | nonpayable | o próprio escrow do token | — | `flows/receivable-nft/receivable-nft` | IMPLEMENTED |
+| `transferFrom`, `safeTransferFrom` (2 variantes) (herdadas; `_update` sobrescrito) | external | nonpayable | detentor ou aprovado | B | `flows/receivable-nft/receivable-nft` | IMPLEMENTED |
+| `approve`, `setApprovalForAll` (herdadas) | external | nonpayable | detentor | L | — | IMPLEMENTED |
+| `escrowOf(uint256 tokenId) returns (address)` | external | view | qualquer | — | — | IMPLEMENTED |
 
 ## IdentityRegistry (UUPS, PROP-08)
 
