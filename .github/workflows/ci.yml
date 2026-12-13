@@ -81,6 +81,39 @@ jobs:
           echo "::error::Declare a quebra no título do PR com '!' (ex.: feat(escrow)!: ...) ou com 'BREAKING CHANGE:' no corpo."
           exit 1
 
+  # Symbolic execution with Halmos (D167): the check_ functions of test/symbolic/ hold for EVERY input, not a sample.
+  # Halmos replaced Mythril, which does not know MCOPY (used by our bytecode) and is unmaintained since 2024. A
+  # counterexample or a solver error fails the job.
+  halmos:
+    name: halmos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.10.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: provas simbolicas (test/symbolic)
+        run: |
+          pip install --quiet "halmos==0.3.3"
+          set +e
+          halmos --match-contract Symbolic --solver-timeout-assertion 300000 2>&1 | tee halmos.txt
+          code=${PIPESTATUS[0]}
+          {
+            echo "### Halmos (execução simbólica)"
+            echo
+            echo '```'
+            grep -E '^\[(PASS|FAIL|TIMEOUT|ERROR)\]|Symbolic test result' halmos.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
   # Web3j wrappers (D166): generated and compiled on every pull request, so a contract that breaks the code generator
   # fails here and not in the release after the merge. Nothing is published.
   wrappers:
