@@ -13,7 +13,6 @@
 
 | Arquivo | Propriedade | Requisito |
 | --- | --- | --- |
-| `FeeMath` | para todo valor em centavos e toda taxa até o teto: a taxa é múltiplo de `CENT`, não passa do percentual exato, fica a menos de um centavo dele, e `net + fee == amount` | D64, D69, D90, I-C2, I-C3 |
 | `FeeMath` | taxa zero não cobra nada | D64 |
 | `BrlToken` | nenhum chamador move BRL por `transfer`, `transferFrom` ou `approve`, com quaisquer argumentos | D76, I-C14 |
 | `BrlToken` | só o escrow registrado emite | D82, T39 |
@@ -28,6 +27,17 @@
 | `Escrow` | depois do prazo, qualquer conta reembolsa uma negociação `Active`, com ou sem BRL, pausado ou não, e todo o BRL é queimado | D55, I-C13, I-C16 |
 | `Escrow` | uma negociação `Ready` liquida **se e somente se** a carência acabou | D133, I-C17 |
 | `Escrow` | uma negociação liquidada (`Settled` ou `PaymentHeld`) nunca é revertida | D135, I-C18 |
+
+## Propriedade que o Halmos não provou: conservação da taxa
+
+"Para todo valor e toda taxa até o teto, a taxa é múltiplo de `CENT`, não passa do percentual exato, fica a menos de
+um centavo dele, e `net + fee == amount`" estourou o tempo (300 s por asserção) nas duas formas testadas no CI:
+- com a taxa simbólica (multiplicação não linear);
+- com a taxa fixa em 1, 50 e 100 bps (só divisões por constantes de 256 bits).
+
+**Resultado: TIMEOUT, não é prova.** A propriedade segue coberta por `testFuzz_Settle_FeeConservation` (1.000
+execuções no perfil `ci`) e pelas invariantes do fluxo de valor. Ela é candidata a prova na Certora, que tem tratamento
+próprio para aritmética não linear.
 
 ## Limites (o que "passou" quer dizer)
 

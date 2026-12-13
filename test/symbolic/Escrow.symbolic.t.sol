@@ -3,6 +3,8 @@ pragma solidity 0.8.39;
 
 import {AccessManager} from "@openzeppelin/contracts/access/manager/AccessManager.sol";
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
+import {BeaconProxy} from "@openzeppelin/contracts/proxy/beacon/BeaconProxy.sol";
+import {UpgradeableBeacon} from "@openzeppelin/contracts/proxy/beacon/UpgradeableBeacon.sol";
 import {Test} from "forge-std/Test.sol";
 
 import {BrlToken} from "../../src/BrlToken.sol";
@@ -58,7 +60,10 @@ contract Escrow_Symbolic_Test is Test {
         );
         Escrow implementation =
             new Escrow(address(factory), address(manager), address(brl), address(nft), address(registry), TIMELOCK);
-        escrow = Escrow(address(new ERC1967Proxy(address(implementation), "")));
+        // As in production: a BeaconProxy created without init data, initialized by the factory (ERC1967Proxy refuses
+        // empty init data in OpenZeppelin 5.7).
+        UpgradeableBeacon beacon = new UpgradeableBeacon(address(implementation), TIMELOCK);
+        escrow = Escrow(address(new BeaconProxy(address(beacon), "")));
         factory.setEscrow(address(escrow), true);
         registry.setVerified(SELLER, true);
 
