@@ -1,7 +1,7 @@
 # Escrow.attest
 
 - ID: SC-ESCROW-ATTEST
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #8); revisão em `../../../security/reviews/2026-12-13-escrow-value-flows.md`
 - Referências: D13, D36, D40, D48, D50, D59, D62, D91; ADR 0003, ADR 0005; T09, T12, T13; I-C10, I-C11, I-O6
 - Diagrama: `attest.mmd`
 - Responsabilidade: marcar a contrapartida de entrega off-chain (bem físico, serviço) como cumprida, com o

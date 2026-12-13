@@ -1,7 +1,7 @@
 # Escrow.releaseHeldPayment
 
 - ID: SC-ESCROW-RELEASEHELDPAYMENT
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #8); revisão em `../../../security/reviews/2026-12-13-escrow-value-flows.md`
 - Referências: D26, D44, D73, D77, D91; ADR 0008; T29, T40; I-C7, I-C16, I-O14
 - Diagrama: `release-held-payment.mmd`
 - Responsabilidade: liberar o pagamento retido quando o detentor do recebível volta a ter KYC válido.

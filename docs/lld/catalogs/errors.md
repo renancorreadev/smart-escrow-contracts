@@ -71,6 +71,9 @@
 | `SettlementHoldActive(uint64 releaseAt)` | liquidação antes do fim da carência (D133, PROP-31) | `settle`, `resolveDispute(DeliveryFulfilled)` |
 | `DeliveryNotDeposited()` | decisão pela entrega com entrega **on-chain** ainda não depositada: não há ativo para entregar ao comprador | `resolveDispute` |
 | `NothingToWithdraw()` | nenhuma devolução pendente | `withdrawReturnedDelivery` |
+| `EnforcedPause()` | `factory.paused()` verdadeiro; declarado na `IEscrow` com o mesmo seletor do OpenZeppelin | funções bloqueadas pela pausa (D91) |
+| `InvalidAccount(address account)` | endereço nulo no constructor | `constructor` |
+| `ReentrancyGuardReentrantCall()` (herdado) | token de entrega reentra durante `depositDelivery` ou `settle` | funções com `nonReentrant` |
 
 ## BrlToken, ReceivableNFT, IdentityRegistry, AuditAnchor
 

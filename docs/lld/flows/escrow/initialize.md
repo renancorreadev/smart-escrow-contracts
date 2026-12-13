@@ -1,7 +1,7 @@
 # Escrow.initialize
 
 - ID: SC-ESCROW-INITIALIZE
-- Status: PROPOSED
+- Status: IMPLEMENTED (`src/Escrow.sol`, issue #8); revisão em `../../../security/reviews/2026-12-13-escrow-value-flows.md`
 - Referências: D7, D20, D25, D64, D72, D82, D92; ADR 0002; T25; I-C7
 - Diagrama: `initialize.mmd`
 - Responsabilidade: gravar a negociação no proxy recém-criado e emitir o recebível ao vendedor, na mesma tx do

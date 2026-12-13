@@ -1,0 +1,31 @@
+Attest_Escrow_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── when caller lacks attestor role
+   │  └── it should revert with {Unauthorized}.
+   ├── when attestor has an execution delay
+   │  └── it should revert with {RoleHasExecutionDelay}.
+   └── when caller has role
+      ├── given state not active
+      │  └── it should revert with {InvalidState}.
+      └── given state active
+         ├── when at or after deadline
+         │  └── it should revert with {DeadlinePassed}.
+         └── when before deadline
+            ├── given delivery on chain
+            │  └── it should revert with {WrongCounterpartKind}.
+            ├── given delivery already attested
+            │  └── it should revert with {AlreadyFulfilled}.
+            └── given delivery off chain and pending
+               ├── when commitment empty
+               │  └── it should revert with {EmptyCommitment}.
+               ├── when declared amount differs
+               │  └── it should revert with {AmountMismatch}.
+               └── when declared amount matches
+                  ├── given payment pending
+                  │  ├── it should mark the delivery fulfilled with the evidence commitment.
+                  │  ├── it should emit {CounterpartAttested}.
+                  │  └── it should stay Active.
+                  └── given payment funded
+                     └── it should move to Ready.

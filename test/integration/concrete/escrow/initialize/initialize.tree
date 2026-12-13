@@ -1,0 +1,13 @@
+Initialize_Escrow_Integration_Concrete_Test
+├── when called on the implementation
+│  └── it should revert with {InvalidInitialization}.
+├── when proxy already initialized
+│  └── it should revert with {InvalidInitialization}.
+└── when proxy not initialized
+   ├── when caller not factory
+   │  └── it should revert with {NotFactory}.
+   └── when caller is factory
+      ├── it should store the voucher fields and the snapshots.
+      ├── it should set the payment counterpart in BRL.
+      ├── it should start in Active with nothing fulfilled.
+      └── it should mint the receivable to the seller.

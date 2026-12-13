@@ -1,0 +1,29 @@
+FundPayment_Escrow_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── when caller lacks brl minter role
+   │  └── it should revert with {Unauthorized}.
+   ├── when brl minter has an execution delay
+   │  └── it should revert with {RoleHasExecutionDelay}.
+   └── when caller has role
+      ├── given state not active
+      │  └── it should revert with {InvalidState}.
+      └── given state active
+         ├── when at or after deadline
+         │  └── it should revert with {DeadlinePassed}.
+         └── when before deadline
+            ├── given payment already funded
+            │  └── it should revert with {AlreadyFulfilled}.
+            └── given payment pending
+               ├── when commitment empty
+               │  └── it should revert with {EmptyCommitment}.
+               └── when commitment not empty
+                  ├── given delivery pending
+                  │  ├── it should mint exactly the payment amount into the escrow.
+                  │  ├── it should record the funding time.
+                  │  ├── it should emit {PaymentFunded}.
+                  │  └── it should stay Active.
+                  └── given delivery fulfilled
+                     ├── it should move to Ready.
+                     └── it should emit {EscrowReady}.

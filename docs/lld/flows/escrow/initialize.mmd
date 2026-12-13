@@ -1,4 +1,4 @@
-%% PROPOSED - Escrow.initialize, chamado pela factory na mesma tx do CREATE2 (subfluxo de createEscrow).
+%% IMPLEMENTED - Escrow.initialize, chamado pela factory na mesma tx do CREATE2 (subfluxo de createEscrow).
 flowchart TD
     A(["Escrow.initialize(Voucher calldata v, uint16 feeBpsSnapshot, uint32 settlementHoldSnapshot)"])
     A --> M01["MODIFIER: initializer"]

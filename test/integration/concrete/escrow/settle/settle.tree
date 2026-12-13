@@ -1,0 +1,29 @@
+Settle_Escrow_Integration_Concrete_Test
+├── given system paused
+│  └── it should revert with {EnforcedPause}.
+└── given system not paused
+   ├── given state not ready
+   │  └── it should revert with {InvalidState}.
+   └── given state ready
+      ├── given settlement hold running
+      │  └── it should revert with {SettlementHoldActive}.
+      └── given hold over
+         ├── when caller is not a party, the holder or a settler
+         │  └── it should revert with {Unauthorized}.
+         ├── when settler has an execution delay
+         │  └── it should revert with {RoleHasExecutionDelay}.
+         └── when caller allowed
+            ├── given holder has kyc
+            │  ├── it should move to Settled.
+            │  ├── it should burn all the BRL and the receivable.
+            │  ├── it should emit {Settled} with net and fee rounded down to the cent.
+            │  └── it should accept the buyer, the seller, the holder and the settler as callers.
+            ├── given holder lacks kyc
+            │  ├── it should move to PaymentHeld.
+            │  ├── it should burn only the fee and keep the net.
+            │  ├── it should keep the receivable with the holder.
+            │  └── it should emit {PaymentHeld}.
+            ├── given erc20 delivery
+            │  └── it should send the delivery to the buyer.
+            └── given erc721 delivery
+               └── it should send the token to the buyer.
